@@ -6,8 +6,9 @@ const DAFTAR_JILID_UMMI = [
     { value: "Ummi Jilid 4", label: "Ummi Jilid 4", tag: "Tasydid", searchKey: "4 ummi jilid 4 tasydid" },
     { value: "Ummi Jilid 5", label: "Ummi Jilid 5", tag: "Waqaf", searchKey: "5 ummi jilid 5 waqaf ghunnah" },
     { value: "Ummi Jilid 6", label: "Ummi Jilid 6", tag: "Qalqalah", searchKey: "6 ummi jilid 6 qalqalah idgham" },
-    { value: "Gharib & Tajwid", label: "Gharib & Tajwid", tag: "Khusus", searchKey: "gharib tajwid khusus" },
-    { value: "Al-Qur'an", label: "Al-Qur'an", tag: "Tadarus", searchKey: "alquran al-qur'an tadarus" }
+    { value: "Al-Qur'an", label: "Al-Qur'an", tag: "Tadarus", searchKey: "alquran al-qur'an tadarus" },
+    { value: "Gharib", label: "Gharib", tag: "Khusus", searchKey: "gharib ghorib khusus" },
+    { value: "Tajwid", label: "Tajwid", tag: "Khusus", searchKey: "tajwid khusus" }
 ];
 
 const DAFTAR_HALAMAN_UMMI = (() => {

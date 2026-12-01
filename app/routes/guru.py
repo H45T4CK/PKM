@@ -14,34 +14,54 @@ from openpyxl.worksheet.datavalidation import DataValidation
 import io, os, re
 
 
-def extract_nama_depan(nama):
+def extract_username_siswa(nama):
+    """Mengambil gabungan kata pertama dan kedua (huruf kecil tanpa spasi).
+    Contoh: 'Ahmad Rasyid' -> 'ahmadrasyid', 'Azzam' -> 'azzam'.
+    """
     if not nama:
         return 'murid'
-    words = [re.sub(r'[^a-zA-Z0-9]', '', w) for w in str(nama).split() if re.sub(r'[^a-zA-Z0-9]', '', w)]
-    if words:
-        return words[0].lower()
+    words = [
+        re.sub(r'[^a-zA-Z0-9]', '', w).lower()
+        for w in str(nama).split()
+        if re.sub(r'[^a-zA-Z0-9]', '', w)
+    ]
+    if len(words) >= 2:
+        return f"{words[0]}{words[1]}"
+    if len(words) == 1:
+        return words[0]
     return 'murid'
 
 
 def generate_unique_ortu_username(nama, custom_id=''):
-    nama_depan = extract_nama_depan(nama)
-    base_username = re.sub(r'[^a-zA-Z0-9_]', '', nama_depan).lower() or 'murid'
+    words = [
+        re.sub(r'[^a-zA-Z0-9]', '', w).lower()
+        for w in str(nama or '').split()
+        if re.sub(r'[^a-zA-Z0-9]', '', w)
+    ]
+    base_username = extract_username_siswa(nama)
 
     # Bersihkan akun 'ortu' yatim (tidak punya data siswa) yang memakai base_username atau turunannya
     orphan_candidates = User.query.filter(
         User.role == 'ortu',
-        db.func.lower(User.username).like(f"{base_username}%")
+        (db.func.lower(User.username) == base_username) |
+        (db.func.lower(User.username).like(f"{base_username}_%"))
     ).all()
     for u in orphan_candidates:
         if len(u.siswa_binaan) == 0:
             db.session.delete(u)
     db.session.flush()
 
-    # Cek ketersediaan username dasar
+    # 1. Utama: gabungan kata pertama + kedua (contoh: ahmadrasyid)
     if not User.query.filter(db.func.lower(User.username) == base_username).first():
         return base_username
 
-    # Jika memang dipakai murid aktif lain yang namanya sama, tambahkan sufiks unik
+    # 2. Cadangan jika kata pertama+kedua bentrok & siswa punya kata ke-3 (contoh: ahmadrasyidpratama)
+    if len(words) >= 3:
+        three_words = f"{words[0]}{words[1]}{words[2]}"
+        if not User.query.filter(db.func.lower(User.username) == three_words).first():
+            return three_words
+
+    # 3. Cadangan terakhir jika nama kembar identik: tempelkan 3 digit akhir NISN
     clean_id_suffix = re.sub(r'[^a-zA-Z0-9]', '', str(custom_id)).lower()
     if clean_id_suffix:
         suffix = clean_id_suffix[-3:] if len(clean_id_suffix) >= 3 else clean_id_suffix
@@ -261,7 +281,7 @@ def edit_siswa(id_siswa):
 
     if not ortu:
         ortu = User(username=username, role='ortu', nama=f"Wali {nama}", kelas=kelas, status=status)
-        ortu.set_password('1234')
+        ortu.set_password(siswa.id)
         db.session.add(ortu)
         db.session.flush()
         siswa.user_id_ortu = ortu.id
@@ -273,6 +293,57 @@ def edit_siswa(id_siswa):
 
     db.session.commit()
     flash(f'Data murid {nama} berhasil diperbarui!', 'success')
+    return redirect(request.referrer or url_for('guru.dashboard'))
+
+
+@guru_bp.route('/reset_password_siswa/<id_siswa>', methods=['POST'])
+@role_required('guru')
+def reset_password_siswa(id_siswa):
+    siswa = Siswa.query.get_or_404(id_siswa)
+
+    # Validasi keamanan: hanya boleh mereset akun murid pada kelas binaan guru
+    guru_kelas_str = session.get('kelas', '').strip()
+    guru_classes = [
+        c.strip().upper()
+        for c in guru_kelas_str.replace('/', ',').replace(';', ',').split(',')
+        if c.strip() and c.strip() != '-'
+    ]
+    if guru_classes and (siswa.kelas or '').strip().upper() not in guru_classes:
+        flash('Anda tidak memiliki izin mereset password murid dari kelas lain!', 'danger')
+        return redirect(request.referrer or url_for('guru.dashboard'))
+
+    try:
+        ortu = None
+        if siswa.user_id_ortu:
+            ortu = User.query.get(siswa.user_id_ortu)
+        if not ortu:
+            ortu = User.query.filter(
+                (db.func.lower(User.username) == siswa.nama.lower()) &
+                (User.role == 'ortu')
+            ).first()
+
+        if not ortu:
+            user_cand = generate_unique_ortu_username(siswa.nama, siswa.id)
+            ortu = User(
+                username=user_cand,
+                role='ortu',
+                nama=f"Wali {siswa.nama}",
+                kelas=siswa.kelas,
+                status=siswa.status_clean
+            )
+            ortu.set_password(siswa.id)
+            db.session.add(ortu)
+            db.session.flush()
+            siswa.user_id_ortu = ortu.id
+        else:
+            ortu.set_password(siswa.id)
+
+        db.session.commit()
+        flash(f'Password akun wali {siswa.nama} (Username: {ortu.username}) berhasil di-reset ke NISN ({siswa.id})!', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Gagal mereset password akun wali: {str(e)}', 'danger')
+
     return redirect(request.referrer or url_for('guru.dashboard'))
 
 
@@ -544,7 +615,7 @@ def template_murid():
     ws['B3'] = f"Tahun Ajaran: {ta_str} (Semester {sem_str})  |  Kelas Binaan: {default_kelas}"
     ws['B3'].font = info_font
 
-    ws['B4'] = "Catatan: Password siswa defaultnya adalah NISN dan usernamenya adalah nama depan siswa. Jangan mengubah nama kolom di baris 6!"
+    ws['B4'] = "Catatan: Password siswa defaultnya adalah NISN dan usernamenya adalah gabungan nama pertama & kedua siswa (huruf kecil tanpa spasi). Jangan mengubah nama kolom di baris 6!"
     ws['B4'].font = Font(name="Arial", size=9, italic=True, color="DC2626")
 
     ws.row_dimensions[1].height = 20
@@ -687,7 +758,7 @@ def import_excel():
                 imported_count += 1
 
             db.session.commit()
-            flash(f'Alhamdulillah, berhasil mengimpor {imported_count} data murid! (Username login: nama depan murid, Password: NISN)', 'success')
+            flash(f'Alhamdulillah, berhasil mengimpor {imported_count} data murid! (Username login: gabungan nama pertama & kedua murid, Password: NISN)', 'success')
         except Exception as e:
             db.session.rollback()
             flash(f'Gagal memproses file Excel: {str(e)}', 'danger')

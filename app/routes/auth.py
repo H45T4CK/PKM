@@ -58,10 +58,18 @@ def login():
                     session['kelas'] = siswa.kelas
                 return redirect(url_for('ortu.dashboard'))
 
-        # 2. Fallback: Cek login menggunakan Nama Siswa (bukan NISN) untuk akun Orang Tua / Wali
+        # 2. Fallback: Cek login menggunakan Nama Siswa / gabungan nama 1 & 2 untuk akun Orang Tua / Wali
+        from app.routes.guru import extract_username_siswa, generate_unique_ortu_username
+
         siswa = Siswa.query.filter(
             db.func.lower(Siswa.nama) == username.lower()
         ).first()
+
+        if not siswa:
+            for s_cand in Siswa.query.all():
+                if extract_username_siswa(s_cand.nama) == username.lower():
+                    siswa = s_cand
+                    break
 
         if siswa:
             ortu = None
@@ -69,11 +77,11 @@ def login():
                 ortu = User.query.get(siswa.user_id_ortu)
             if not ortu:
                 ortu = User.query.filter(
-                    (db.func.lower(User.username) == siswa.nama.lower()) &
+                    (db.func.lower(User.username) == username.lower()) &
                     (User.role == 'ortu')
                 ).first()
 
-            # Verifikasi password akun ortu atau default NISN / '1234'
+            # Verifikasi password akun ortu atau default NISN 
             valid_pass = False
             if ortu and ortu.check_password(password):
                 valid_pass = True
@@ -82,7 +90,8 @@ def login():
 
             if valid_pass:
                 if not ortu:
-                    ortu = User(username=siswa.nama, role='ortu', nama=f"Wali {siswa.nama}", kelas=siswa.kelas, status='Aktif')
+                    uname_baru = generate_unique_ortu_username(siswa.nama, siswa.id)
+                    ortu = User(username=uname_baru, role='ortu', nama=f"Wali {siswa.nama}", kelas=siswa.kelas, status='Aktif')
                     ortu.set_password(password)
                     db.session.add(ortu)
                     db.session.flush()
