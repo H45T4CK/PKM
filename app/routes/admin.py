@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file
+from flask import Blueprint, render_template, request, redirect, url_for, flash, send_file, session
 from app.models.user import User, AppSetting
 from app.models.siswa import Siswa
 from app.models.record import RecordsTahsin, RecordsTahfidz, RecordsPoin
@@ -27,14 +27,14 @@ def parse_kelas_list(kelas_str):
 
 
 def get_assigned_classes_map(exclude_guru_id=None):
+    """Memetakan kelas binaan yang sudah dipegang guru aktif (1 kelas = 1 guru)."""
     assigned = {}
     query = User.query.filter_by(role='guru', status='Aktif')
     if exclude_guru_id:
         query = query.filter(User.id != exclude_guru_id)
 
     for g in query.all():
-        classes = parse_kelas_list(g.kelas)
-        for c in classes:
+        for c in parse_kelas_list(g.kelas):
             assigned[c] = g.nama or g.username
     return assigned
 
@@ -49,15 +49,58 @@ def dashboard_admin():
 
     guru_list = User.query.filter_by(role='guru').order_by(User.id.asc()).all()
     siswa_list = Siswa.query.order_by(Siswa.kelas.asc(), Siswa.nama.asc()).all()
+    admin_user = User.query.get(session.get('user_id'))
 
     return render_template(
         'admin/dashboard_admin.html',
         guru_list=guru_list,
         siswa_list=siswa_list,
+        admin_user=admin_user,
         tahun_ajaran=tahun_ajaran,
         semester=semester,
         tahun_ajaran_full=tahun_ajaran_full
     )
+
+
+@admin_bp.route('/update_profil_admin', methods=['POST'])
+@role_required('admin')
+def update_profil_admin():
+    admin_user = User.query.get_or_404(session.get('user_id'))
+    nama = request.form.get('nama', '').strip()
+    username = request.form.get('username', '').strip()
+    password_lama = request.form.get('password_lama', '').strip()
+    password_baru = request.form.get('password_baru', '').strip()
+
+    if not nama or not username or not password_lama:
+        flash('Nama, Username, dan Password Saat Ini wajib diisi!', 'danger')
+        return redirect(url_for('admin.dashboard_admin'))
+
+    if not admin_user.check_password(password_lama):
+        flash('Password saat ini tidak sesuai!', 'danger')
+        return redirect(url_for('admin.dashboard_admin'))
+
+    conflict = User.query.filter(
+        (db.func.lower(User.username) == username.lower()) &
+        (User.id != admin_user.id)
+    ).first()
+    if conflict:
+        flash(f'Username "{username}" sudah digunakan akun lain!', 'danger')
+        return redirect(url_for('admin.dashboard_admin'))
+
+    admin_user.nama = nama
+    admin_user.username = username
+    if password_baru:
+        if len(password_baru) < 6:
+            flash('Password baru minimal terdiri dari 6 karakter!', 'danger')
+            return redirect(url_for('admin.dashboard_admin'))
+        admin_user.set_password(password_baru)
+
+    db.session.commit()
+    session['user'] = admin_user.nama
+    session['username'] = admin_user.username
+
+    flash('Profil dan keamanan akun Administrator berhasil diperbarui!', 'success')
+    return redirect(url_for('admin.dashboard_admin'))
 
 
 @admin_bp.route('/update_tahun_ajaran', methods=['POST'])
@@ -76,6 +119,10 @@ def update_tahun_ajaran():
     return redirect(url_for('admin.dashboard_admin'))
 
 
+# =========================================================================
+# MANAJEMEN DATA GURU & MUSYRIF
+# =========================================================================
+
 @admin_bp.route('/template_guru')
 @role_required('admin')
 def template_guru():
@@ -89,12 +136,10 @@ def template_guru():
     title_font = Font(name="Arial", size=13, bold=True, color="059669")
     subtitle_font = Font(name="Arial", size=10, bold=True, color="1E293B")
     info_font = Font(name="Arial", size=9, italic=True, color="475569")
-
     header_fill = PatternFill(start_color="059669", end_color="059669", fill_type="solid")
     header_font = Font(name="Arial", size=11, bold=True, color="FFFFFF")
     data_font = Font(name="Arial", size=10)
     center_align = Alignment(horizontal="center", vertical="center")
-
     thin_border = Border(
         left=Side(style='thin', color='CBD5E1'),
         right=Side(style='thin', color='CBD5E1'),
@@ -104,7 +149,6 @@ def template_guru():
 
     base_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     logo_path = os.path.join(base_dir, 'static', 'img', 'logo-sdit.png')
-
     if os.path.exists(logo_path):
         try:
             img = ExcelImage(logo_path)
@@ -116,13 +160,10 @@ def template_guru():
 
     ws['B1'] = "SDIT BINA MULIA"
     ws['B1'].font = title_font
-
     ws['B2'] = "FORMAT RESMI IMPORT DATA GURU & MUSYRIF"
     ws['B2'].font = subtitle_font
-
     ws['B3'] = f"Tahun Ajaran: {ta_str} (Semester {sem_str})  |  Contoh isi -> Nama: Ustadz Ahmad Fauzi | Username: ahmad_fauzi | Password: 123456 | Kelas: 1A, 2B"
     ws['B3'].font = info_font
-
     ws['B4'] = "Catatan: Kolom Nama Lengkap & Username wajib diisi mulai baris ke-7. Jangan ubah header pada baris ke-6!"
     ws['B4'].font = Font(name="Arial", size=9, italic=True, color="DC2626")
 
@@ -148,8 +189,7 @@ def template_guru():
             if col_idx in [1, 3, 4, 5]:
                 cell.alignment = center_align
 
-    widths = [8, 36, 22, 20, 24]
-    for i, w in enumerate(widths, start=1):
+    for i, w in enumerate([8, 36, 22, 20, 24], start=1):
         ws.column_dimensions[get_column_letter(i)].width = w
 
     output = io.BytesIO()
@@ -183,11 +223,7 @@ def tambah_guru():
     kelas_list = parse_kelas_list(kelas_input)
     if status == 'Aktif' and kelas_list:
         assigned_map = get_assigned_classes_map()
-        conflict = []
-        for c in kelas_list:
-            if c in assigned_map:
-                conflict.append(f"Kelas {c} (sudah dibina oleh {assigned_map[c]})")
-
+        conflict = [f"Kelas {c} (sudah dibina oleh {assigned_map[c]})" for c in kelas_list if c in assigned_map]
         if conflict:
             flash(f'Gagal menambahkan guru! {", ".join(conflict)}. Setiap kelas binaan hanya boleh dibina oleh 1 guru!', 'danger')
             return redirect(url_for('admin.dashboard_admin'))
@@ -197,15 +233,15 @@ def tambah_guru():
     new_guru.set_password(password)
     db.session.add(new_guru)
     db.session.commit()
-    flash(f'Guru {nama} dengan kelas {formatted_kelas} berhasil ditambahkan!', 'success')
 
+    flash(f'Guru {nama} dengan kelas {formatted_kelas} berhasil ditambahkan!', 'success')
     return redirect(url_for('admin.dashboard_admin'))
 
 
 @admin_bp.route('/edit_guru/<int:guru_id>', methods=['POST'])
 @role_required('admin')
 def edit_guru(guru_id):
-    guru = User.query.get_or_404(guru_id)
+    guru = User.query.filter_by(id=guru_id, role='guru').first_or_404()
     nama = request.form.get('nama', '').strip()
     username = request.form.get('username', '').strip()
     kelas_input = request.form.get('kelas', '-').strip()
@@ -222,11 +258,7 @@ def edit_guru(guru_id):
     kelas_list = parse_kelas_list(kelas_input)
     if status == 'Aktif' and kelas_list:
         assigned_map = get_assigned_classes_map(exclude_guru_id=guru.id)
-        conflict = []
-        for c in kelas_list:
-            if c in assigned_map:
-                conflict.append(f"Kelas {c} (sudah dibina oleh {assigned_map[c]})")
-
+        conflict = [f"Kelas {c} (sudah dibina oleh {assigned_map[c]})" for c in kelas_list if c in assigned_map]
         if conflict:
             flash(f'Gagal mengubah data guru! {", ".join(conflict)}. Setiap kelas binaan hanya boleh dibina oleh 1 guru!', 'danger')
             return redirect(url_for('admin.dashboard_admin'))
@@ -245,119 +277,14 @@ def edit_guru(guru_id):
     return redirect(url_for('admin.dashboard_admin'))
 
 
-@admin_bp.route('/hapus_guru/<int:guru_id>')
+@admin_bp.route('/hapus_guru/<int:guru_id>', methods=['POST'])
 @role_required('admin')
 def hapus_guru(guru_id):
-    guru = User.query.get_or_404(guru_id)
+    guru = User.query.filter_by(id=guru_id, role='guru').first_or_404()
     nama = guru.nama
     db.session.delete(guru)
     db.session.commit()
     flash(f'Akun guru {nama} berhasil dihapus dari sistem!', 'success')
-    return redirect(url_for('admin.dashboard_admin'))
-
-
-@admin_bp.route('/edit_siswa/<id_siswa>', methods=['POST'])
-@role_required('admin')
-def edit_siswa(id_siswa):
-    siswa = Siswa.query.get_or_404(id_siswa)
-    nama = request.form.get('nama', '').strip()
-    username = request.form.get('username', '').strip()
-    kelas = request.form.get('kelas', '').strip().upper()
-    status = request.form.get('status', 'Aktif')
-
-    if not nama or not username:
-        flash('Nama dan Username murid tidak boleh kosong!', 'danger')
-        return redirect(url_for('admin.dashboard_admin'))
-
-    ortu = None
-    if siswa.user_id_ortu:
-        ortu = User.query.get(siswa.user_id_ortu)
-    if not ortu:
-        ortu = User.query.filter_by(username=siswa.nama, role='ortu').first()
-
-    conflict_user = User.query.filter(
-        (db.func.lower(User.username) == username.lower()) &
-        (User.id != (ortu.id if ortu else 0))
-    ).first()
-    if conflict_user:
-        flash(f'Username "{username}" sudah digunakan pengguna lain!', 'danger')
-        return redirect(url_for('admin.dashboard_admin'))
-
-    siswa.nama = nama
-    siswa.kelas = kelas
-    siswa.status = status
-
-    if not ortu:
-        ortu = User(username=username, role='ortu', nama=f"Wali {nama}", kelas=kelas, status=status)
-        ortu.set_password('1234')
-        db.session.add(ortu)
-        db.session.flush()
-        siswa.user_id_ortu = ortu.id
-    else:
-        ortu.username = username
-        ortu.nama = f"Wali {nama}"
-        ortu.kelas = kelas
-        ortu.status = status
-
-    db.session.commit()
-    flash(f'Data murid {nama} (Username: {username}) berhasil diperbarui!', 'success')
-    return redirect(url_for('admin.dashboard_admin'))
-
-
-@admin_bp.route('/edit_password_siswa/<id_siswa>', methods=['POST'])
-@role_required('admin')
-def edit_password_siswa(id_siswa):
-    siswa = Siswa.query.get_or_404(id_siswa)
-    password_baru = request.form.get('password', '').strip()
-
-    if not password_baru:
-        flash('Password baru tidak boleh kosong!', 'danger')
-        return redirect(url_for('admin.dashboard_admin'))
-
-    ortu = None
-    if siswa.user_id_ortu:
-        ortu = User.query.get(siswa.user_id_ortu)
-    if not ortu:
-        ortu = User.query.filter_by(username=siswa.nama, role='ortu').first()
-
-    if not ortu:
-        ortu = User(username=siswa.nama, role='ortu', nama=f"Wali {siswa.nama}", kelas=siswa.kelas, status='Aktif')
-        ortu.set_password(password_baru)
-        db.session.add(ortu)
-        db.session.flush()
-        siswa.user_id_ortu = ortu.id
-    else:
-        ortu.set_password(password_baru)
-
-    db.session.commit()
-    flash(f'Password akun murid/wali untuk {siswa.nama} berhasil diperbarui!', 'success')
-    return redirect(url_for('admin.dashboard_admin'))
-
-
-@admin_bp.route('/hapus_siswa/<id_siswa>')
-@role_required('admin')
-def hapus_siswa(id_siswa):
-    siswa = Siswa.query.get_or_404(id_siswa)
-    nama = siswa.nama
-    ortu_id = siswa.user_id_ortu
-
-    try:
-        RecordsPoin.query.filter_by(siswa_id=siswa.id).delete(synchronize_session=False)
-        RecordsTahsin.query.filter_by(siswa_id=siswa.id).delete(synchronize_session=False)
-        RecordsTahfidz.query.filter_by(siswa_id=siswa.id).delete(synchronize_session=False)
-        db.session.delete(siswa)
-
-        if ortu_id:
-            ortu = User.query.get(ortu_id)
-            if ortu and ortu.role == 'ortu':
-                db.session.delete(ortu)
-
-        db.session.commit()
-        flash(f'Data murid {nama} beserta riwayat setoran dan akun walinya berhasil dihapus!', 'success')
-    except Exception as e:
-        db.session.rollback()
-        flash(f'Gagal menghapus data murid: {str(e)}', 'danger')
-
     return redirect(url_for('admin.dashboard_admin'))
 
 
@@ -371,12 +298,12 @@ def import_guru():
 
     try:
         file_bytes = io.BytesIO(file.read())
-        file_bytes.seek(0)
         df_raw = pd.read_excel(file_bytes, header=None, dtype=str)
 
         header_row_idx = None
         is_murid_template = False
 
+        # Deteksi baris header otomatis agar toleran terhadap baris kop surat
         for idx, row in df_raw.iterrows():
             row_vals = [str(v).strip().lower() for v in row.values if pd.notna(v)]
             if any('nisn' in v for v in row_vals):
@@ -396,7 +323,6 @@ def import_guru():
 
         file_bytes.seek(0)
         df = pd.read_excel(file_bytes, skiprows=header_row_idx, dtype=str)
-
         col_map = {str(col).strip().lower(): col for col in df.columns}
 
         def get_col_val(row, aliases, default=''):
@@ -427,14 +353,9 @@ def import_guru():
                 continue
 
             kelas_list = parse_kelas_list(raw_kelas)
-            has_conflict = False
-            for c in kelas_list:
-                if c in assigned_map:
-                    skipped.append(f"{nama} (Kelas {c} sudah dibina {assigned_map[c]})")
-                    has_conflict = True
-                    break
-
-            if has_conflict:
+            conflict_msg = next((f"{nama} (Kelas {c} sudah dibina {assigned_map[c]})" for c in kelas_list if c in assigned_map), None)
+            if conflict_msg:
+                skipped.append(conflict_msg)
                 continue
 
             formatted_kelas = ", ".join(kelas_list) if kelas_list else '-'
@@ -466,17 +387,121 @@ def import_guru():
 
 
 # =========================================================================
-# FITUR HAPUS MASSAL / RESET DATA (SISWA, GURU, & SEMUA DATA)
+# MANAJEMEN DATA MURID & AKUN WALI
+# =========================================================================
+
+@admin_bp.route('/edit_siswa/<id_siswa>', methods=['POST'])
+@role_required('admin')
+def edit_siswa(id_siswa):
+    siswa = Siswa.query.get_or_404(id_siswa)
+    nama = request.form.get('nama', '').strip()
+    username = request.form.get('username', '').strip()
+    kelas = request.form.get('kelas', '').strip().upper()
+    status = request.form.get('status', 'Aktif')
+
+    if not nama or not username:
+        flash('Nama dan Username murid tidak boleh kosong!', 'danger')
+        return redirect(url_for('admin.dashboard_admin'))
+
+    ortu = User.query.get(siswa.user_id_ortu) if siswa.user_id_ortu else None
+    if not ortu:
+        ortu = User.query.filter_by(username=siswa.nama, role='ortu').first()
+
+    conflict_user = User.query.filter(
+        (db.func.lower(User.username) == username.lower()) &
+        (User.id != (ortu.id if ortu else 0))
+    ).first()
+    if conflict_user:
+        flash(f'Username "{username}" sudah digunakan pengguna lain!', 'danger')
+        return redirect(url_for('admin.dashboard_admin'))
+
+    siswa.nama = nama
+    siswa.kelas = kelas
+    siswa.status = status
+
+    if not ortu:
+        ortu = User(username=username, role='ortu', nama=f"Wali {nama}", kelas=kelas, status=status)
+        ortu.set_password(siswa.id)
+        db.session.add(ortu)
+        db.session.flush()
+        siswa.user_id_ortu = ortu.id
+    else:
+        ortu.username = username
+        ortu.nama = f"Wali {nama}"
+        ortu.kelas = kelas
+        ortu.status = status
+
+    db.session.commit()
+    flash(f'Data murid {nama} (Username: {username}) berhasil diperbarui!', 'success')
+    return redirect(url_for('admin.dashboard_admin'))
+
+
+@admin_bp.route('/edit_password_siswa/<id_siswa>', methods=['POST'])
+@role_required('admin')
+def edit_password_siswa(id_siswa):
+    siswa = Siswa.query.get_or_404(id_siswa)
+    password_baru = request.form.get('password', '').strip()
+
+    if not password_baru:
+        flash('Password baru tidak boleh kosong!', 'danger')
+        return redirect(url_for('admin.dashboard_admin'))
+
+    ortu = User.query.get(siswa.user_id_ortu) if siswa.user_id_ortu else None
+    if not ortu:
+        ortu = User.query.filter_by(username=siswa.nama, role='ortu').first()
+
+    if not ortu:
+        from app.routes.guru import generate_unique_ortu_username
+        uname_baru = generate_unique_ortu_username(siswa.nama, siswa.id)
+        ortu = User(username=uname_baru, role='ortu', nama=f"Wali {siswa.nama}", kelas=siswa.kelas, status='Aktif')
+        ortu.set_password(password_baru)
+        db.session.add(ortu)
+        db.session.flush()
+        siswa.user_id_ortu = ortu.id
+    else:
+        ortu.set_password(password_baru)
+
+    db.session.commit()
+    flash(f'Password akun murid/wali untuk {siswa.nama} berhasil diperbarui!', 'success')
+    return redirect(url_for('admin.dashboard_admin'))
+
+
+@admin_bp.route('/hapus_siswa/<id_siswa>', methods=['POST'])
+@role_required('admin')
+def hapus_siswa(id_siswa):
+    siswa = Siswa.query.get_or_404(id_siswa)
+    nama = siswa.nama
+    ortu_id = siswa.user_id_ortu
+
+    try:
+        RecordsPoin.query.filter_by(siswa_id=siswa.id).delete(synchronize_session=False)
+        RecordsTahsin.query.filter_by(siswa_id=siswa.id).delete(synchronize_session=False)
+        RecordsTahfidz.query.filter_by(siswa_id=siswa.id).delete(synchronize_session=False)
+        db.session.delete(siswa)
+
+        if ortu_id:
+            ortu = User.query.get(ortu_id)
+            if ortu and ortu.role == 'ortu':
+                db.session.delete(ortu)
+
+        db.session.commit()
+        flash(f'Data murid {nama} beserta riwayat setoran dan akun walinya berhasil dihapus!', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Gagal menghapus data murid: {str(e)}', 'danger')
+
+    return redirect(url_for('admin.dashboard_admin'))
+
+
+# =========================================================================
+# HAPUS MASSAL / RESET DATA (WAJIB POST + KONFIRMASI "HAPUS")
 # =========================================================================
 
 def _cek_konfirmasi_massal():
-    if request.method == 'POST' and 'konfirmasi' in request.form:
-        if request.form.get('konfirmasi', '').strip().upper() != 'HAPUS':
-            return False
-    return True
+    return request.form.get('konfirmasi', '').strip().upper() == 'HAPUS'
 
 
-@admin_bp.route('/hapus_semua_siswa', methods=['POST', 'GET'])
+@admin_bp.route('/hapus_semua_siswa', methods=['POST'])
 @role_required('admin')
 def hapus_semua_siswa():
     if not _cek_konfirmasi_massal():
@@ -499,7 +524,7 @@ def hapus_semua_siswa():
     return redirect(url_for('admin.dashboard_admin'))
 
 
-@admin_bp.route('/hapus_semua_guru', methods=['POST', 'GET'])
+@admin_bp.route('/hapus_semua_guru', methods=['POST'])
 @role_required('admin')
 def hapus_semua_guru():
     if not _cek_konfirmasi_massal():
@@ -518,7 +543,7 @@ def hapus_semua_guru():
     return redirect(url_for('admin.dashboard_admin'))
 
 
-@admin_bp.route('/hapus_semua_data', methods=['POST', 'GET'])
+@admin_bp.route('/hapus_semua_data', methods=['POST'])
 @role_required('admin')
 def hapus_semua_data():
     if not _cek_konfirmasi_massal():

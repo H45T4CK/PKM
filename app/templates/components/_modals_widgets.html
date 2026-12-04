@@ -1,16 +1,16 @@
 <!-- MODAL DETAIL CUACA LENGKAP & FORECAST HARIAN -->
-<div class="modal fade" id="modalDetailCuaca" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="modalDetailCuaca" tabindex="-1" aria-labelledby="modalDetailCuacaTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content border-0 shadow-lg overflow-hidden">
             <div class="modal-header bg-dark text-white border-0 py-3 px-4">
                 <div class="d-flex align-items-center gap-2">
                     <i class="bi bi-cloud-sun-fill text-warning fs-4"></i>
                     <div>
-                        <h5 class="modal-title fw-bold mb-0">Prakiraan Cuaca SDIT Bina Mulia</h5>
-                        <small class="text-white-50" style="font-size: 0.72rem;">Pasir Putih, Kec. Sawangan, Kota Depok</small>
+                        <h5 class="modal-title fw-bold mb-0" id="modalDetailCuacaTitle">Prakiraan Cuaca SDIT Bina Mulia</h5>
+                        <small class="text-white-50 d-block" style="font-size: 0.74rem;">Pasir Putih, Kec. Sawangan, Kota Depok</small>
                     </div>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
 
             <div class="modal-body p-3 p-sm-4">
@@ -22,21 +22,38 @@
                     <div class="row align-items-center g-3 position-relative" style="z-index: 2;">
                         <div class="col-12 col-md-5 d-flex flex-column justify-content-center">
                             <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
-                                <span class="badge rounded-pill px-3 py-1 small fw-bold d-inline-flex align-items-center gap-1" style="background-color: rgba(15, 23, 42, 0.32); backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, 0.24); color: #ffffff;" id="modalDayNightBadge">
+                                <span
+                                    id="modalDayNightBadge"
+                                    class="badge rounded-pill px-3 py-1 fw-semibold d-inline-flex align-items-center gap-1"
+                                    style="font-size: 0.74rem; background-color: rgba(15, 23, 42, 0.36); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); border: 1px solid rgba(255, 255, 255, 0.24); color: #ffffff;">
                                     <i class="bi bi-sun-fill text-warning"></i> Suasana Siang Hari
                                 </span>
-                                <span class="badge rounded-pill px-3 py-1 small fw-bold" style="background-color: rgba(15, 23, 42, 0.32); border: 1px solid rgba(255, 255, 255, 0.24); color: #fef08a;" id="modalTempRange" title="Suhu Min - Maks Hari Ini">
+                                <span
+                                    id="modalTempRange"
+                                    class="badge rounded-pill px-3 py-1 fw-semibold"
+                                    style="font-size: 0.74rem; background-color: rgba(15, 23, 42, 0.36); border: 1px solid rgba(255, 255, 255, 0.24); color: #fef08a;"
+                                    title="Suhu Min - Maks Hari Ini">
                                     --°C – --°C
                                 </span>
                             </div>
 
                             <div class="d-flex align-items-baseline gap-2 my-1">
-                                <h1 class="display-3 fw-extrabold mb-0 tracking-tight lh-1" style="text-shadow: 0 2px 12px rgba(15, 23, 42, 0.28);" id="modalCurrentTemp">--°C</h1>
+                                <div
+                                    id="modalCurrentTemp"
+                                    class="display-3 fw-bold mb-0 lh-1"
+                                    style="letter-spacing: -0.02em; text-shadow: 0 2px 12px rgba(15, 23, 42, 0.28);">
+                                    --°C
+                                </div>
                             </div>
 
                             <div class="mt-2">
-                                <span class="badge bg-warning text-dark fw-bold px-3 py-1 rounded-pill fs-6 shadow-sm" id="modalCurrentDesc">Memuat...</span>
-                                <div class="small mt-2 fw-semibold" style="color: rgba(255, 255, 255, 0.94); text-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);" id="modalFeelsLike">
+                                <span id="modalCurrentDesc" class="badge bg-warning text-dark fw-bold px-3 py-1 rounded-pill fs-6 shadow-sm">
+                                    Memuat...
+                                </span>
+                                <div
+                                    id="modalFeelsLike"
+                                    class="small mt-2 fw-semibold"
+                                    style="color: rgba(255, 255, 255, 0.94); text-shadow: 0 1px 4px rgba(15, 23, 42, 0.35);">
                                     <i class="bi bi-thermometer-half me-1 text-warning"></i>Terasa --°C • Awan --%
                                 </div>
                             </div>
@@ -46,7 +63,7 @@
                             <div class="row g-2">
                                 <div class="col-6">
                                     <div class="p-2 p-sm-3 rounded-3 weather-metric-glass h-100">
-                                        <div class="small fw-semibold mb-1" style="color: #e2e8f0; font-size: 0.74rem;">
+                                        <div class="fw-semibold mb-1" style="color: rgba(255, 255, 255, 0.88); font-size: 0.74rem;">
                                             <i class="bi bi-droplet-fill text-info me-1"></i> Kelembaban
                                         </div>
                                         <div class="weather-metric-val" id="metricHumidity">--%</div>
@@ -54,7 +71,7 @@
                                 </div>
                                 <div class="col-6">
                                     <div class="p-2 p-sm-3 rounded-3 weather-metric-glass h-100">
-                                        <div class="small fw-semibold mb-1" style="color: #e2e8f0; font-size: 0.74rem;">
+                                        <div class="fw-semibold mb-1" style="color: rgba(255, 255, 255, 0.88); font-size: 0.74rem;">
                                             <i class="bi bi-wind text-warning me-1"></i> Kecepatan Angin
                                         </div>
                                         <div class="weather-metric-val" id="metricWind">-- km/j</div>
@@ -62,7 +79,7 @@
                                 </div>
                                 <div class="col-6">
                                     <div class="p-2 p-sm-3 rounded-3 weather-metric-glass h-100">
-                                        <div class="small fw-semibold mb-1" style="color: #e2e8f0; font-size: 0.74rem;">
+                                        <div class="fw-semibold mb-1" style="color: rgba(255, 255, 255, 0.88); font-size: 0.74rem;">
                                             <i class="bi bi-cloud-rain-fill me-1" style="color: #7dd3fc;"></i> Peluang & Curah
                                         </div>
                                         <div class="weather-metric-val" id="metricRainProb">--% (-- mm)</div>
@@ -70,7 +87,7 @@
                                 </div>
                                 <div class="col-6">
                                     <div class="p-2 p-sm-3 rounded-3 weather-metric-glass h-100">
-                                        <div class="small fw-semibold mb-1" style="color: #e2e8f0; font-size: 0.74rem;">
+                                        <div class="fw-semibold mb-1" style="color: rgba(255, 255, 255, 0.88); font-size: 0.74rem;">
                                             <i class="bi bi-sun-fill text-warning me-1"></i> Indeks UV
                                         </div>
                                         <div class="weather-metric-val" id="metricUV">--</div>
@@ -81,8 +98,11 @@
 
                         <!-- REKOMENDASI SEKOLAH & ANTAR-JEMPUT -->
                         <div class="col-12 mt-3">
-                            <div class="px-3 py-2 rounded-3 weather-metric-glass d-flex align-items-start align-items-sm-center gap-2 small fw-semibold text-white" style="font-size: 0.78rem; line-height: 1.45;" id="modalWeatherAdvisory">
-                                <i class="bi bi-info-circle-fill text-warning flex-shrink-0 mt-0.5 mt-sm-0"></i>
+                            <div
+                                id="modalWeatherAdvisory"
+                                class="px-3 py-2 rounded-3 weather-metric-glass d-flex align-items-start align-items-sm-center gap-2 fw-semibold text-white"
+                                style="font-size: 0.78rem; line-height: 1.45;">
+                                <i class="bi bi-info-circle-fill text-warning flex-shrink-0 mt-1 mt-sm-0"></i>
                                 <span>Memuat rekomendasi cuaca sekolah...</span>
                             </div>
                         </div>
@@ -93,11 +113,13 @@
                     <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
                         <i class="bi bi-clock-history text-primary"></i> Jadwal Prakiraan Harian (Sawangan)
                     </h6>
-                    <span class="badge bg-light text-muted border px-3 py-1 rounded-pill" style="font-size: 0.7rem;">Pembaruan Otomatis</span>
+                    <span class="badge bg-light text-secondary border px-3 py-1 rounded-pill" style="font-size: 0.7rem;">
+                        Pembaruan Otomatis
+                    </span>
                 </div>
 
                 <div class="row g-2" id="weather3hContainer">
-                    <div class="col-12 text-center py-4 text-muted">
+                    <div class="col-12 text-center py-4 text-muted small">
                         <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
                         Sedang mengambil data cuaca terbaru...
                     </div>
@@ -112,7 +134,7 @@
 </div>
 
 <!-- MODAL KALENDER INTERAKTIF -->
-<div class="modal fade" id="modalKalender" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="modalKalender" tabindex="-1" aria-labelledby="calendarMonthTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg overflow-hidden">
             <div class="modal-header bg-dark text-white border-0 py-3 px-4">
@@ -120,14 +142,17 @@
                     <i class="bi bi-calendar-week-fill text-warning fs-4"></i>
                     <div>
                         <h5 class="modal-title fw-bold mb-0" id="calendarMonthTitle">Kalender Sistem</h5>
-                        <small class="text-white-50" style="font-size: 0.72rem;">Waktu Operasional SDIT Bina Mulia</small>
+                        <small class="text-white-50 d-block" style="font-size: 0.74rem;">Waktu Operasional SDIT Bina Mulia</small>
                     </div>
                 </div>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
             </div>
-            <div class="modal-body p-4">
+
+            <div class="modal-body p-3 p-sm-4">
                 <div class="text-center bg-success bg-opacity-10 border border-success border-opacity-25 rounded-4 p-3 mb-4">
-                    <span class="text-success fw-bold small text-uppercase d-block mb-1">Hari Ini</span>
+                    <span class="text-success fw-bold text-uppercase d-block mb-1" style="font-size: 0.72rem; letter-spacing: 0.06em;">
+                        Hari Ini
+                    </span>
                     <h4 class="fw-bold text-dark mb-1" id="calendarTodayHeader">--</h4>
                     <span class="badge bg-dark text-warning rounded-pill px-3 py-1 fw-bold" id="calendarLiveClock">--:--:-- WIB</span>
                 </div>
@@ -144,8 +169,9 @@
 
                 <div class="calendar-grid" id="calendarDaysGrid"></div>
             </div>
-            <div class="modal-footer border-0 p-4 pt-0">
-                <button type="button" class="btn btn-dark rounded-pill fw-bold px-4" data-bs-dismiss="modal">Tutup</button>
+
+            <div class="modal-footer border-0 px-3 px-sm-4 pb-3 pb-sm-4 pt-0">
+                <button type="button" class="btn btn-dark rounded-pill fw-bold px-4 ms-auto" data-bs-dismiss="modal">Tutup</button>
             </div>
         </div>
     </div>

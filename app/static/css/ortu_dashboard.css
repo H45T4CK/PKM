@@ -1,13 +1,15 @@
+/* Navbar Khusus Orang Tua */
 .navbar-custom {
-    background: linear-gradient(135deg, #064e3b 0%, #059669 65%, #10b981 100%);
+    background: linear-gradient(135deg, #064e3b 0%, var(--primary) 65%, var(--primary-light) 100%);
     box-shadow: 0 8px 24px -4px rgba(5, 150, 105, 0.32);
     backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
     border-bottom: 1px solid rgba(255, 255, 255, 0.15);
 }
 
 /* Hero Banner Profil Murid */
 .hero-banner {
-    background: linear-gradient(135deg, #ffffff 0%, #f0fdf4 65%, #dcfce7 100%);
+    background: linear-gradient(135deg, var(--card-bg) 0%, #f0fdf4 65%, #dcfce7 100%);
     border: 1px solid rgba(16, 185, 129, 0.25);
     border-radius: var(--radius-lg);
     padding: 22px 26px;
@@ -37,7 +39,7 @@
     font-weight: 800;
     font-size: 1.5rem;
     color: #ffffff;
-    background: linear-gradient(135deg, #047857 0%, #10b981 100%);
+    background: linear-gradient(135deg, #047857 0%, var(--primary-light) 100%);
     box-shadow: 0 8px 20px rgba(5, 150, 105, 0.28);
     border: 3px solid rgba(255, 255, 255, 0.85);
     flex-shrink: 0;
@@ -74,14 +76,19 @@
 }
 
 .btn-cetak-rapor {
-    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
     border: none;
+    user-select: none;
     transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
 
 .btn-cetak-rapor:hover {
     transform: translateY(-1px);
     box-shadow: 0 8px 18px rgba(5, 150, 105, 0.3) !important;
+}
+
+.btn-cetak-rapor:active {
+    transform: translateY(0);
 }
 
 /* Section Icon Box */
@@ -98,12 +105,12 @@
 
 /* Kartu Rapor Showcase */
 .rapor-showcase-box {
-    background: linear-gradient(180deg, #f8fafc 0%, #ecfdf5 100%);
+    background: linear-gradient(180deg, var(--bg-body) 0%, var(--primary-soft) 100%);
     border: 1px solid rgba(16, 185, 129, 0.22);
 }
 
 .score-mini-card {
-    background: #ffffff;
+    background: var(--card-bg);
     border: 1px solid rgba(15, 23, 42, 0.08);
     transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
@@ -114,11 +121,11 @@
 }
 
 .score-tahsin {
-    border-top: 3px solid #0284c7;
+    border-top: 3px solid var(--sky-primary);
 }
 
 .score-tahfidz {
-    border-top: 3px solid #059669;
+    border-top: 3px solid var(--primary);
 }
 
 /* Sorotan Setoran Terakhir */
@@ -132,13 +139,13 @@
 }
 
 .highlight-tahsin {
-    background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 100%);
-    border-left: 4px solid #0284c7;
+    background: linear-gradient(135deg, var(--sky-soft) 0%, var(--card-bg) 100%);
+    border-left: 4px solid var(--sky-primary);
 }
 
 .highlight-tahfidz {
-    background: linear-gradient(135deg, #ecfdf5 0%, #ffffff 100%);
-    border-left: 4px solid #059669;
+    background: linear-gradient(135deg, var(--primary-soft) 0%, var(--card-bg) 100%);
+    border-left: 4px solid var(--primary);
 }
 
 /* Status Badge */
@@ -154,7 +161,7 @@
 }
 
 .status-badge-pass {
-    background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+    background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
     color: #ffffff;
     box-shadow: 0 4px 12px rgba(5, 150, 105, 0.24);
 }
@@ -172,9 +179,10 @@
     font-weight: 700;
     border-radius: 50rem;
     border: 1px solid var(--border-subtle);
-    background: #ffffff;
+    background: var(--card-bg);
     color: var(--text-muted);
     cursor: pointer;
+    user-select: none;
     transition: all 0.2s ease;
     display: inline-flex;
     align-items: center;
@@ -191,8 +199,12 @@
 }
 
 .timeline-filter-pill:hover {
-    background: #f8fafc;
+    background: var(--bg-body);
     color: var(--text-main);
+}
+
+.timeline-filter-pill:active {
+    transform: scale(0.97);
 }
 
 .timeline-filter-pill.active {
@@ -224,7 +236,7 @@
     top: 10px;
     bottom: 10px;
     width: 2px;
-    background: #e2e8f0;
+    background: var(--border-subtle);
 }
 
 .timeline-item {
@@ -243,13 +255,13 @@
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #ffffff;
+    background: var(--card-bg);
     border: 3px solid var(--primary);
     box-shadow: 0 0 0 3px rgba(5, 150, 105, 0.18);
 }
 
 .timeline-dot.tahsin-dot {
-    border-color: #0284c7;
+    border-color: var(--sky-primary);
     box-shadow: 0 0 0 3px rgba(2, 132, 199, 0.18);
 }
 
@@ -259,7 +271,7 @@
 }
 
 .timeline-entry-card {
-    background: #f8fafc;
+    background: var(--bg-body);
     border: 1px solid rgba(15, 23, 42, 0.08);
     transition: transform 0.18s ease, box-shadow 0.18s ease;
 }
@@ -275,7 +287,7 @@
 }
 
 .entry-verified {
-    background: #f8fafc;
+    background: var(--bg-body);
 }
 
 /* Penyesuaian Layar Mobile */

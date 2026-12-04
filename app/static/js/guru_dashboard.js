@@ -1,3 +1,5 @@
+'use strict';
+
 /* ================= DATA MASTER JILID UMMI, 40 HALAMAN, 30 JUZ & 114 SURAH ================= */
 const DAFTAR_JILID_UMMI = [
     { value: "Ummi Jilid 1", label: "Ummi Jilid 1", tag: "Pemula", searchKey: "1 ummi jilid 1 pemula" },
@@ -111,6 +113,8 @@ const DAFTAR_CATATAN_TAHFIDZ = [
     { value: "Perlu muroja'ah ulang di rumah bersama orang tua sebelum lanjut.", label: "Perlu muroja'ah ulang di rumah bersama orang tua", tag: "Muroja'ah" }
 ];
 
+let distributionChartInstance = null;
+
 document.addEventListener("DOMContentLoaded", function () {
     renderDistributionChart();
     initSmartComboboxes();
@@ -118,6 +122,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
     const modalHapusGuru = document.getElementById('modalHapusSemuaSiswaGuru');
     if (modalHapusGuru) {
+        modalHapusGuru.addEventListener('shown.bs.modal', function () {
+            document.getElementById('inputKonfirmasiHapusGuru')?.focus();
+        });
+
         modalHapusGuru.addEventListener('hidden.bs.modal', function () {
             const input = document.getElementById('inputKonfirmasiHapusGuru');
             if (input) {
@@ -136,7 +144,7 @@ function initMobileModalBackGuard() {
         try {
             window.history.replaceState({ dashboardRoot: true }, '', window.location.href);
             window.history.pushState({ dashboardActive: true }, '', window.location.href);
-        } catch (err) { /* ignore */ }
+        } catch (_) { /* ignore */ }
     }
 
     document.addEventListener('show.bs.modal', function (e) {
@@ -144,7 +152,7 @@ function initMobileModalBackGuard() {
         if (!modalEl || !modalEl.id) return;
         try {
             window.history.pushState({ bsModalOpen: modalEl.id }, '', window.location.href);
-        } catch (err) { /* ignore */ }
+        } catch (_) { /* ignore */ }
     });
 
     document.addEventListener('hidden.bs.modal', function (e) {
@@ -153,7 +161,7 @@ function initMobileModalBackGuard() {
         if (!isClosingViaPopstate && window.history.state && window.history.state.bsModalOpen === modalEl.id) {
             try {
                 window.history.back();
-            } catch (err) { /* ignore */ }
+            } catch (_) { /* ignore */ }
         }
         isClosingViaPopstate = false;
     });
@@ -164,7 +172,7 @@ function initMobileModalBackGuard() {
             closeAllSmartCombos();
             try {
                 window.history.pushState({ dashboardActive: true }, '', window.location.href);
-            } catch (err) { /* ignore */ }
+            } catch (_) { /* ignore */ }
             return;
         }
 
@@ -180,7 +188,7 @@ function initMobileModalBackGuard() {
         if (window.history.state && window.history.state.dashboardRoot) {
             try {
                 window.history.pushState({ dashboardActive: true }, '', window.location.href);
-            } catch (err) { /* ignore */ }
+            } catch (_) { /* ignore */ }
         }
     });
 }
@@ -194,7 +202,9 @@ function initSmartComboboxes() {
             e.preventDefault();
             e.stopPropagation();
             const wrap = clearBtn.closest('.smart-combo-wrap');
-            const input = wrap.querySelector('.smart-combo-input');
+            const input = wrap?.querySelector('.smart-combo-input');
+            if (!wrap || !input) return;
+
             const form = wrap.closest('form');
             const type = wrap.dataset.comboType;
 
@@ -215,8 +225,10 @@ function initSmartComboboxes() {
             e.preventDefault();
             e.stopPropagation();
             const wrap = toggleBtn.closest('.smart-combo-wrap');
-            const input = wrap.querySelector('.smart-combo-input');
-            const menu = wrap.querySelector('.smart-combo-menu');
+            const input = wrap?.querySelector('.smart-combo-input');
+            const menu = wrap?.querySelector('.smart-combo-menu');
+            if (!wrap || !input || !menu) return;
+
             const isOpen = menu.classList.contains('show');
             closeAllSmartCombos();
             if (!isOpen) {
@@ -233,6 +245,7 @@ function initSmartComboboxes() {
             e.preventDefault();
             e.stopPropagation();
             const wrap = showAllBtn.closest('.smart-combo-wrap');
+            if (!wrap) return;
             wrap.dataset.forceAll = '1';
             renderSmartComboMenu(wrap, '');
             return;
@@ -244,7 +257,9 @@ function initSmartComboboxes() {
             e.preventDefault();
             e.stopPropagation();
             const wrap = optionItem.closest('.smart-combo-wrap');
-            const input = wrap.querySelector('.smart-combo-input');
+            const input = wrap?.querySelector('.smart-combo-input');
+            if (!wrap || !input) return;
+
             const type = wrap.dataset.comboType;
             const form = wrap.closest('form');
 
@@ -276,6 +291,8 @@ function initSmartComboboxes() {
         const input = e.target.closest('.smart-combo-input');
         if (!input) return;
         const wrap = input.closest('.smart-combo-wrap');
+        if (!wrap) return;
+
         closeAllSmartCombos(wrap);
         wrap.dataset.forceAll = '0';
         openSmartCombo(wrap, '');
@@ -285,6 +302,8 @@ function initSmartComboboxes() {
         const input = e.target.closest('.smart-combo-input');
         if (!input) return;
         const wrap = input.closest('.smart-combo-wrap');
+        if (!wrap) return;
+
         const type = wrap.dataset.comboType;
         const form = wrap.closest('form');
 
@@ -303,11 +322,11 @@ function initSmartComboboxes() {
         const input = e.target.closest('.smart-combo-input');
         if (!input) return;
         const wrap = input.closest('.smart-combo-wrap');
-        const menu = wrap.querySelector('.smart-combo-menu');
+        const menu = wrap?.querySelector('.smart-combo-menu');
         if (!menu || !menu.classList.contains('show')) return;
 
         const items = Array.from(menu.querySelectorAll('.smart-combo-item'));
-        let activeIdx = items.findIndex(el => el.classList.contains('active'));
+        const activeIdx = items.findIndex(el => el.classList.contains('active'));
 
         if (e.key === 'Escape') {
             e.preventDefault();
@@ -335,7 +354,10 @@ function initSmartComboboxes() {
 }
 
 function openSmartCombo(wrap, keyword) {
+    if (!wrap) return;
     const menu = wrap.querySelector('.smart-combo-menu');
+    if (!menu) return;
+
     renderSmartComboMenu(wrap, keyword);
     menu.classList.remove('drop-up');
     menu.classList.add('show');
@@ -356,7 +378,9 @@ function closeAllSmartCombos(exceptWrap = null) {
 }
 
 function renderSmartComboMenu(wrap, keyword) {
-    const menu = wrap.querySelector('.smart-combo-menu');
+    const menu = wrap?.querySelector('.smart-combo-menu');
+    if (!menu) return;
+
     const type = wrap.dataset.comboType;
     const q = String(keyword || '').toLowerCase().trim();
 
@@ -644,22 +668,24 @@ function updateHiddenMateriValue(form) {
 }
 
 function syncMateriModal(form) {
+    if (!form) return false;
     updateHiddenMateriValue(form);
     const hiddenInput = form.querySelector('.materi-hidden-value');
     const detailInput = form.querySelector('.materi-detail-input');
     if (!hiddenInput || !hiddenInput.value.trim()) {
-        if (detailInput) detailInput.focus();
+        detailInput?.focus();
         return false;
     }
     return true;
 }
 
 function escapeHtml(str) {
-    return String(str)
+    return String(str ?? '')
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;');
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
 }
 
 /* ================= STATUS PREDIKAT ================= */
@@ -683,7 +709,8 @@ function updateGradeRadioStatus(gradeVal, labelId) {
 
 /* ================= PENCARIAN & FILTER TABEL MURID ================= */
 function filterTabelRealtime() {
-    const query = document.getElementById('liveSearchInput').value.toLowerCase().trim();
+    const searchInput = document.getElementById('liveSearchInput');
+    const query = (searchInput?.value || '').toLowerCase().trim();
     const clearBtn = document.getElementById('clearSearchBtn');
     if (clearBtn) clearBtn.classList.toggle('d-none', query === '');
 
@@ -691,13 +718,13 @@ function filterTabelRealtime() {
     let visibleCount = 0;
 
     rows.forEach(row => {
-        const nama = row.getAttribute('data-nama') || '';
+        const nama = (row.getAttribute('data-nama') || '').toLowerCase();
         const nisn = (row.getAttribute('data-id') || '').toLowerCase();
-        const kelas = row.getAttribute('data-kelas') || '';
+        const kelas = (row.getAttribute('data-kelas') || '').toLowerCase();
 
         const matchQuery = nama.includes(query) || nisn.includes(query) || kelas.includes(query);
         row.style.display = matchQuery ? '' : 'none';
-        if (matchQuery) visibleCount++;
+        if (visibleCount !== undefined && matchQuery) visibleCount++;
     });
 
     const noMatch = document.getElementById('noMatchMuridAlert');
@@ -730,20 +757,24 @@ function applyFilterStatus(status) {
 function confirmHapusSiswa(btnOrId, namaArg) {
     const id = (typeof btnOrId === 'object' && btnOrId !== null) ? btnOrId.getAttribute('data-id') : btnOrId;
     const nama = (typeof btnOrId === 'object' && btnOrId !== null) ? btnOrId.getAttribute('data-nama') : namaArg;
+    if (!id) return;
+
+    const targetUrl = `/hapus_siswa/${encodeURIComponent(String(id))}`;
+    const safeNamaHtml = escapeHtml(nama || 'murid ini');
 
     if (typeof showCustomConfirm === 'function') {
         showCustomConfirm({
             title: 'Hapus Data Murid?',
-            message: `Apakah Anda yakin ingin menghapus data murid <strong>${nama}</strong> beserta seluruh riwayat setorannya?`,
+            message: `Apakah Anda yakin ingin menghapus data murid <strong>${safeNamaHtml}</strong> beserta seluruh riwayat setorannya?`,
             confirmText: 'Ya, Hapus Permanen',
             cancelText: 'Batal',
             type: 'danger',
             onConfirm: () => {
-                window.location.href = `/hapus_siswa/${id}`;
+                window.location.href = targetUrl;
             }
         });
-    } else if (confirm(`Apakah Anda yakin ingin menghapus data murid ${nama}?`)) {
-        window.location.href = `/hapus_siswa/${id}`;
+    } else if (confirm(`Apakah Anda yakin ingin menghapus data murid ${nama || 'ini'}?`)) {
+        window.location.href = targetUrl;
     }
 }
 
@@ -781,6 +812,11 @@ function syncKonfirmasiHapusGuru(formEl) {
 function renderDistributionChart() {
     const chartEl = document.getElementById('chartDistribution');
     if (!chartEl || typeof ApexCharts === 'undefined') return;
+
+    if (distributionChartInstance) {
+        distributionChartInstance.destroy();
+        distributionChartInstance = null;
+    }
 
     const distData = [
         Number(chartEl.dataset.a || 0),
@@ -835,6 +871,6 @@ function renderDistributionChart() {
         }
     };
 
-    const chart = new ApexCharts(chartEl, options);
-    chart.render();
+    distributionChartInstance = new ApexCharts(chartEl, options);
+    distributionChartInstance.render();
 }

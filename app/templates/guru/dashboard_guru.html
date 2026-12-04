@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>SDIT BINA MULIA - Dashboard Guru & Musyrif</title>
+    <title>SDIT BINA MULIA - Dashboard Guru &amp; Musyrif</title>
 
     <!-- Bootstrap 5.3 & Icons -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
@@ -12,14 +12,14 @@
     <!-- Google Fonts: Plus Jakarta Sans -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&display=swap" rel="stylesheet">
 
     <!-- ApexCharts -->
     <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="{{ url_for('static', filename='css/base.css', v='6') }}">
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/guru_dashboard.css') }}">
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/guru_dashboard.css', v='5') }}">
 </head>
 <body>
 
@@ -30,6 +30,11 @@
         'C': 'Perlu Bimbingan (Maqbul)'
     } %}
 
+    {% set safe_siswa_list = siswa_list or [] %}
+    {% set safe_grade_dist = grade_dist or {} %}
+    {% set safe_all_classes = all_classes or [] %}
+    {% set total_siswa = safe_siswa_list|length %}
+
     {% set nav_subtitle = 'Portal Evaluasi, Tahsin & Tahfidz' %}
     {% set nav_role_label = 'Musyrif Guru' %}
     {% set nav_show_kelas = True %}
@@ -37,64 +42,68 @@
     {% include 'components/_navbar.html' %}
 
     <!-- MAIN CONTAINER -->
-    <div class="container-fluid px-3 px-lg-4 mb-5">
+    <main class="container-fluid px-3 px-lg-4 mb-5">
 
         {% include 'components/alerts.html' ignore missing %}
 
-        <!-- WIDGET JAM & CUACA KHUSUS HP / TABLET (2-BARIS ANTI TERPOTONG) -->
+        <!-- WIDGET JAM & CUACA KHUSUS HP / TABLET -->
         <div class="d-xl-none mb-4 anim-fade-in">
             <div class="mobile-widget-grid">
                 <!-- Kartu Waktu & Kalender -->
-                <div class="widget-mobile-card d-flex flex-column justify-content-between"
-                     data-bs-toggle="modal"
-                     data-bs-target="#modalKalender"
-                     title="Buka Kalender Interaktif">
-                    <div class="d-flex align-items-center justify-content-between gap-1 mb-1">
-                        <div class="d-flex align-items-center gap-1.5 text-warning fw-extrabold" style="font-size: 0.84rem; line-height: 1.2;">
+                <button type="button"
+                        class="widget-mobile-card d-flex flex-column justify-content-between text-start border-0"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalKalender"
+                        aria-label="Buka Kalender Interaktif"
+                        title="Buka Kalender Interaktif">
+                    <div class="d-flex align-items-center justify-content-between gap-1 w-100 mb-1">
+                        <div class="d-flex align-items-center gap-1 text-warning fw-bold" style="font-size: 0.84rem; line-height: 1.2;">
                             <i class="bi bi-clock-history flex-shrink-0"></i>
                             <span id="liveClockMobileTime">--:--:-- WIB</span>
                         </div>
                         <i class="bi bi-chevron-down text-white-50 flex-shrink-0" style="font-size: 0.72rem;"></i>
                     </div>
-                    <div id="liveClockMobileDate" class="text-white-50 fw-semibold text-truncate" style="font-size: 0.72rem; line-height: 1.2;">
+                    <div id="liveClockMobileDate" class="text-white-50 fw-semibold text-truncate w-100" style="font-size: 0.72rem; line-height: 1.2;">
                         Memuat tanggal...
                     </div>
-                </div>
+                </button>
 
                 <!-- Kartu Cuaca Sawangan Beranimasi -->
-                <div id="mobileWeatherChip"
-                     class="widget-mobile-card weather-animated-chip weather-theme-sunny-day d-flex flex-column justify-content-between"
-                     data-bs-toggle="modal"
-                     data-bs-target="#modalDetailCuaca"
-                     title="Lihat Prakiraan Cuaca Sawangan">
+                <button type="button"
+                        id="mobileWeatherChip"
+                        class="widget-mobile-card weather-animated-chip weather-theme-sunny-day d-flex flex-column justify-content-between text-start border-0"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalDetailCuaca"
+                        aria-label="Lihat Prakiraan Cuaca Sawangan"
+                        title="Lihat Prakiraan Cuaca Sawangan">
                     <span id="mobileWeatherSky" class="weather-sky-scene chip-sky" aria-hidden="true"></span>
-                    <div class="weather-chip-content d-flex align-items-center justify-content-between gap-1 mb-1">
-                        <div class="d-flex align-items-center gap-1.5 fw-extrabold text-white" style="font-size: 0.86rem; line-height: 1.2;">
+                    <div class="weather-chip-content d-flex align-items-center justify-content-between gap-1 w-100 mb-1">
+                        <div class="d-flex align-items-center gap-1 fw-bold text-white" style="font-size: 0.86rem; line-height: 1.2;">
                             <span id="weatherIconMobile"><i class="bi bi-sun-fill text-warning"></i></span>
                             <span id="weatherTempMobile">--°C</span>
                         </div>
-                        <span class="badge weather-pill-badge rounded-pill px-1.5 py-0" style="font-size: 0.62rem;">Sawangan</span>
+                        <span class="badge weather-pill-badge rounded-pill px-2 py-0" style="font-size: 0.62rem;">Sawangan</span>
                     </div>
-                    <div class="weather-chip-content d-flex align-items-center justify-content-between gap-1">
+                    <div class="weather-chip-content d-flex align-items-center justify-content-between gap-1 w-100">
                         <span id="weatherDescMobile" class="text-white fw-bold text-truncate" style="font-size: 0.72rem; line-height: 1.2;">Memuat...</span>
                         <i class="bi bi-chevron-down text-white-50 flex-shrink-0" style="font-size: 0.72rem;"></i>
                     </div>
-                </div>
+                </button>
             </div>
         </div>
 
         <!-- HERO GREETING BANNER -->
-        <div class="hero-banner mb-4 anim-fade-in">
+        <section class="hero-banner mb-4 anim-fade-in" aria-label="Ringkasan Portal Guru">
             <div class="row align-items-center g-3">
                 <div class="col-12 col-lg-7">
-                    <div class="d-flex align-items-center gap-2 mb-1">
-                        <span class="badge bg-success bg-opacity-10 text-success fw-bold px-3 py-1 rounded-pill">
+                    <div class="d-flex align-items-center gap-2 mb-2 flex-wrap">
+                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 fw-bold px-3 py-1 rounded-pill">
                             <i class="bi bi-patch-check-fill me-1"></i> {{ tahun_ajaran_full }}
                         </span>
                     </div>
-                    <h3 class="fw-bold text-dark mb-1">Ahlan wa Sahlan, {{ session.get('user', 'Ustadz / Ustadzah') }}! 🌟</h3>
+                    <h1 class="h4 fw-bold text-dark mb-1">Ahlan wa Sahlan, {{ session.get('user', 'Ustadz / Ustadzah') }}!</h1>
                     <p class="text-muted mb-0 small">
-                        Pencatatan setoran Tahsin & Tahfidz menggunakan sistem predikat huruf (<strong class="text-success">A, B+, B: Lulus</strong> • <strong class="text-danger">C / 4x Grade C: Perlu Bimbingan</strong>) untuk kelas binaan <strong class="text-dark">{{ session.get('kelas', '1A') }}</strong>.
+                        Pencatatan setoran Tahsin &amp; Tahfidz menggunakan sistem predikat huruf (<strong class="text-success">A, B+, B: Lulus</strong> &bull; <strong class="text-danger">C / &ge;4x Grade C: Perlu Bimbingan</strong>) untuk kelas binaan <strong class="text-dark">{{ session.get('kelas', '1A') }}</strong>.
                     </p>
                 </div>
                 <div class="col-12 col-lg-5 text-lg-end">
@@ -105,7 +114,7 @@
                         <button type="button" class="btn btn-tahfidz-emerald btn-sm rounded-pill px-3 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalTambahSiswa">
                             <i class="bi bi-person-plus-fill me-1"></i> Tambah Murid
                         </button>
-                        {% if siswa_list and siswa_list|length > 0 %}
+                        {% if total_siswa > 0 %}
                         <button type="button" class="btn btn-outline-danger btn-sm rounded-pill px-3 py-2 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalHapusSemuaSiswaGuru">
                             <i class="bi bi-trash3-fill me-1"></i> Hapus Semua
                         </button>
@@ -113,12 +122,10 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
         <!-- STATISTIK / KPI METRICS -->
-        {% set total_siswa = siswa_list|length if siswa_list else 0 %}
-
-        <div class="row g-3 g-xl-4 mb-4">
+        <section class="row g-3 g-xl-4 mb-4" aria-label="Statistik Capaian Kelas">
             <div class="col-12 col-sm-6 col-xl-3 anim-fade-in delay-1">
                 <div class="card-modern kpi-card kpi-blue h-100">
                     <div class="d-flex align-items-center justify-content-between">
@@ -197,7 +204,7 @@
                             </div>
                             <small class="{{ 'text-danger fw-bold' if belum_cnt > 0 else 'text-muted' }} d-block mt-1" style="font-size: 0.74rem;">
                                 <i class="bi {{ 'bi-exclamation-triangle-fill text-danger' if belum_cnt > 0 else 'bi-check-all text-success' }} me-1"></i>
-                                {{ belum_cnt }} Murid Perlu Bimbingan (Grade C / ≥4x C)
+                                {{ belum_cnt }} Murid Perlu Bimbingan (Grade C / &ge;4x C)
                             </small>
                         </div>
                         <div class="kpi-icon-wrap bg-warning bg-opacity-10 text-warning">
@@ -206,7 +213,7 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
         <!-- ANALYTICS CHART & MENU EKSPOR DAN LAPORAN ROMBEL -->
         <div class="row g-4 mb-4">
@@ -215,9 +222,9 @@
                     <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3 pb-2 border-bottom">
                         <div>
                             <h6 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
-                                <i class="bi bi-bar-chart-line-fill text-success"></i> Grafik Distribusi Predikat & Kelulusan Murid
+                                <i class="bi bi-bar-chart-line-fill text-success"></i> Grafik Distribusi Predikat &amp; Kelulusan Murid
                             </h6>
-                            <small class="text-muted">Grade A, B+, B: Lulus • Grade C (atau ≥4x nilai C): Perlu Bimbingan (Tidak Lulus)</small>
+                            <small class="text-muted">Grade A, B+, B: Lulus &bull; Grade C (atau &ge;4x nilai C): Perlu Bimbingan (Tidak Lulus)</small>
                         </div>
                         <span class="badge bg-light text-dark border">
                             {{ total_siswa }} Data Murid
@@ -225,10 +232,10 @@
                     </div>
                     <div id="chartDistribution"
                          style="min-height: 250px;"
-                         data-a="{{ grade_dist.get('A', 0) }}"
-                         data-bplus="{{ grade_dist.get('B+', 0) }}"
-                         data-b="{{ grade_dist.get('B', 0) }}"
-                         data-c="{{ grade_dist.get('C', 0) }}"></div>
+                         data-a="{{ safe_grade_dist.get('A', 0) }}"
+                         data-bplus="{{ safe_grade_dist.get('B+', 0) }}"
+                         data-b="{{ safe_grade_dist.get('B', 0) }}"
+                         data-c="{{ safe_grade_dist.get('C', 0) }}"></div>
                 </div>
             </div>
 
@@ -237,7 +244,7 @@
                     <div>
                         <div class="d-flex align-items-center justify-content-between mb-3 pb-2 border-bottom">
                             <h6 class="fw-bold mb-0 text-dark d-flex align-items-center gap-2">
-                                <i class="bi bi-file-earmark-arrow-down-fill text-success"></i> Menu Ekspor & Laporan Rombel
+                                <i class="bi bi-file-earmark-arrow-down-fill text-success"></i> Menu Ekspor &amp; Laporan Rombel
                             </h6>
                             <span class="badge bg-success bg-opacity-10 text-success fw-bold">Langsung Unduh</span>
                         </div>
@@ -250,7 +257,7 @@
                                 </div>
                                 <div class="flex-grow-1">
                                     <div class="fw-bold text-dark" style="font-size: 0.88rem;">Download Rekap Excel (.xlsx)</div>
-                                    <small class="text-muted" style="font-size: 0.73rem;">Rekapan lengkap predikat Tahsin, Tahfidz & Kelulusan</small>
+                                    <small class="text-muted" style="font-size: 0.73rem;">Rekapan lengkap predikat Tahsin, Tahfidz &amp; Kelulusan</small>
                                 </div>
                                 <i class="bi bi-chevron-right text-muted small"></i>
                             </a>
@@ -266,7 +273,7 @@
                                 <i class="bi bi-chevron-right text-muted small"></i>
                             </a>
 
-                            <a href="/export_pdf" target="_blank" class="btn-export-tile">
+                            <a href="/export_pdf" target="_blank" rel="noopener noreferrer" class="btn-export-tile">
                                 <div class="action-icon bg-danger bg-opacity-10 text-danger">
                                     <i class="bi bi-printer"></i>
                                 </div>
@@ -295,7 +302,7 @@
 
         <!-- TABEL DATA MURID -->
         <div class="card-modern overflow-hidden">
-            <div class="p-4 border-bottom bg-white">
+            <div class="p-3 p-md-4 border-bottom bg-white">
                 <div class="row align-items-center g-3">
                     <div class="col-12 col-md-5">
                         <div class="d-flex align-items-center gap-2">
@@ -303,7 +310,7 @@
                                 <i class="bi bi-mortarboard-fill fs-5"></i>
                             </div>
                             <div>
-                                <h5 class="fw-bold mb-0 text-dark">Data Capaian & Predikat Murid</h5>
+                                <h5 class="fw-bold mb-0 text-dark">Data Capaian &amp; Predikat Murid</h5>
                                 <small class="text-muted">Total {{ total_siswa }} murid terdaftar</small>
                             </div>
                         </div>
@@ -313,8 +320,8 @@
                         <div class="d-flex flex-wrap align-items-center justify-content-md-end gap-2">
                             <div class="position-relative flex-grow-1 flex-md-grow-0" style="min-width: 250px;">
                                 <i class="bi bi-search position-absolute top-50 start-0 translate-middle-y ms-3 text-muted"></i>
-                                <input type="text" id="liveSearchInput" class="form-control rounded-pill ps-5 bg-light border" placeholder="Cari nama, NISN, atau kelas..." onkeyup="filterTabelRealtime()">
-                                <button type="button" id="clearSearchBtn" class="btn btn-sm text-muted position-absolute top-50 end-0 translate-middle-y me-2 d-none" onclick="clearLiveSearch()">
+                                <input type="text" id="liveSearchInput" class="form-control rounded-pill ps-5 bg-light border" placeholder="Cari nama, NISN, atau kelas..." aria-label="Cari data murid" onkeyup="filterTabelRealtime()">
+                                <button type="button" id="clearSearchBtn" class="btn btn-sm text-muted position-absolute top-50 end-0 translate-middle-y me-2 d-none" aria-label="Hapus pencarian" onclick="clearLiveSearch()">
                                     <i class="bi bi-x-circle-fill"></i>
                                 </button>
                             </div>
@@ -328,7 +335,7 @@
                     <button type="button" class="filter-pill {{ 'active' if not active_kelas_filter or active_kelas_filter == 'all' else '' }}" onclick="applyFilterKelas('all')">
                         Semua Kelas Binaan
                     </button>
-                    {% for c in all_classes %}
+                    {% for c in safe_all_classes %}
                         <button type="button" class="filter-pill {{ 'active' if active_kelas_filter and active_kelas_filter.upper() == c.upper() else '' }}" onclick="applyFilterKelas('{{ c }}')">
                             Kelas {{ c }}
                         </button>
@@ -350,7 +357,7 @@
             </div>
 
             <div class="table-responsive">
-                <table class="table table-custom align-middle" id="tableSiswa">
+                <table class="table table-custom align-middle mb-0" id="tableSiswa">
                     <thead>
                         <tr>
                             <th class="ps-4">Data Murid</th>
@@ -359,24 +366,30 @@
                             <th>Capaian Tahsin</th>
                             <th>Capaian Tahfidz</th>
                             <th>Predikat Akhir Qur'an</th>
-                            <th class="text-center" style="min-width: 275px;">Menu Input & Aksi</th>
+                            <th class="text-center" style="min-width: 275px;">Menu Input &amp; Aksi</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% for s in siswa_list %}
+                        {% for s in safe_siswa_list %}
                         {% set is_aktif = (s.status_clean == 'Aktif') %}
                         {% set has_grade = (s.grade_rata_rata != '-') %}
                         {% set is_lulus = (s.status_kelulusan_rata_rata == 'Lulus') %}
-                        <tr class="siswa-row" id="row-siswa-{{ s.id }}" data-id="{{ s.id }}" data-nama="{{ s.nama|lower }}" data-kelas="{{ s.kelas|lower }}" data-status="{{ 'aktif' if is_aktif else 'nonaktif' }}">
+                        <tr class="siswa-row"
+                            id="row-siswa-{{ s.id }}"
+                            data-id="{{ s.id }}"
+                            data-nama="{{ (s.nama or '')|lower }}"
+                            data-username="{{ (s.ortu_username or '')|lower }}"
+                            data-kelas="{{ (s.kelas or '')|lower }}"
+                            data-status="{{ 'aktif' if is_aktif else 'nonaktif' }}">
                             <td class="ps-4">
                                 <div class="d-flex align-items-center gap-3">
                                     <div class="avatar-circle">
-                                        {{ s.nama[0]|upper }}
+                                        {{ s.nama[0]|upper if s.nama else 'M' }}
                                     </div>
                                     <div>
                                         <div class="fw-bold text-dark fs-6">{{ s.nama }}</div>
-                                        <div class="d-flex align-items-center gap-2 mt-0.5">
-                                            <span class="badge bg-light text-secondary border px-2 py-0.5 small" style="font-size: 0.7rem;">NISN: {{ s.id }}</span>
+                                        <div class="d-flex align-items-center gap-2 mt-1">
+                                            <span class="badge bg-light text-secondary border px-2 py-1" style="font-size: 0.7rem;">NISN: {{ s.id }}</span>
                                             <span class="small text-muted" style="font-size: 0.72rem;"><i class="bi bi-person me-1"></i>{{ s.ortu_username }}</span>
                                         </div>
                                     </div>
@@ -391,17 +404,17 @@
 
                             <td>
                                 <div class="dropdown">
-                                    <button type="button" class="btn btn-sm {{ 'btn-success' if is_aktif else 'btn-secondary' }} rounded-pill px-2.5 py-1 fw-bold dropdown-toggle" style="font-size: 0.73rem;" data-bs-toggle="dropdown">
+                                    <button type="button" class="btn btn-sm {{ 'btn-success' if is_aktif else 'btn-secondary' }} rounded-pill px-3 py-1 fw-bold dropdown-toggle" style="font-size: 0.73rem;" data-bs-toggle="dropdown" aria-expanded="false">
                                         <i class="bi {{ 'bi-check-circle-fill' if is_aktif else 'bi-dash-circle-fill' }} me-1"></i> {{ s.status_clean }}
                                     </button>
                                     <ul class="dropdown-menu shadow-sm border-0 rounded-3 p-1">
                                         <li>
-                                            <a class="dropdown-item small py-1.5 fw-semibold {{ 'active' if is_aktif else '' }}" href="{{ url_for('guru.toggle_status_siswa', id_siswa=s.id) }}?status=Aktif">
+                                            <a class="dropdown-item small py-1 fw-semibold {{ 'active' if is_aktif else '' }}" href="{{ url_for('guru.toggle_status_siswa', id_siswa=s.id) }}?status=Aktif">
                                                 <i class="bi bi-check-circle-fill text-success me-1"></i> Set Aktif
                                             </a>
                                         </li>
                                         <li>
-                                            <a class="dropdown-item small py-1.5 fw-semibold {{ 'active' if not is_aktif else '' }}" href="{{ url_for('guru.toggle_status_siswa', id_siswa=s.id) }}?status=Tidak Aktif">
+                                            <a class="dropdown-item small py-1 fw-semibold {{ 'active' if not is_aktif else '' }}" href="{{ url_for('guru.toggle_status_siswa', id_siswa=s.id) }}?status=Tidak Aktif">
                                                 <i class="bi bi-x-circle-fill text-secondary me-1"></i> Set Tidak Aktif
                                             </a>
                                         </li>
@@ -411,15 +424,15 @@
 
                             <td>
                                 {% if s.grade_tahsin != '-' %}
-                                    <div class="d-flex align-items-center gap-1.5">
-                                        <span class="badge border px-2.5 py-1.5 rounded-pill fw-bold" style="font-size: 0.78rem; background: #e0f2fe; color: #0369a1; border-color: #bae6fd !important;">
+                                    <div class="d-flex align-items-center gap-1">
+                                        <span class="badge border px-2 py-1 rounded-pill fw-bold" style="font-size: 0.78rem; background: #e0f2fe; color: #0369a1; border-color: #bae6fd !important;">
                                             Grade {{ s.grade_tahsin }}
                                         </span>
                                         <small class="fw-bold {{ 'text-success' if s.status_lulus_tahsin == 'Lulus' else 'text-danger' }}">
                                             {{ s.status_lulus_tahsin }}
                                         </small>
                                     </div>
-                                    <small class="text-muted d-block mt-0.5" style="font-size: 0.7rem;">{{ predikat_label_map.get(s.grade_tahsin, '') }} • {{ s.tahsin|length }}x</small>
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.7rem;">{{ predikat_label_map.get(s.grade_tahsin, '') }} &bull; {{ s.tahsin|length }}x</small>
                                 {% else %}
                                     <span class="text-muted small fst-italic">Belum Dinilai</span>
                                 {% endif %}
@@ -427,15 +440,15 @@
 
                             <td>
                                 {% if s.grade_tahfidz != '-' %}
-                                    <div class="d-flex align-items-center gap-1.5">
-                                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2.5 py-1.5 rounded-pill fw-bold" style="font-size: 0.78rem;">
+                                    <div class="d-flex align-items-center gap-1">
+                                        <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 px-2 py-1 rounded-pill fw-bold" style="font-size: 0.78rem;">
                                             Grade {{ s.grade_tahfidz }}
                                         </span>
                                         <small class="fw-bold {{ 'text-success' if s.status_lulus_tahfidz == 'Lulus' else 'text-danger' }}">
                                             {{ s.status_lulus_tahfidz }}
                                         </small>
                                     </div>
-                                    <small class="text-muted d-block mt-0.5" style="font-size: 0.7rem;">{{ predikat_label_map.get(s.grade_tahfidz, '') }} • {{ s.tahfidz|length }}x</small>
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.7rem;">{{ predikat_label_map.get(s.grade_tahfidz, '') }} &bull; {{ s.tahfidz|length }}x</small>
                                 {% else %}
                                     <span class="text-muted small fst-italic">Belum Setor</span>
                                 {% endif %}
@@ -444,16 +457,16 @@
                             <td>
                                 {% if has_grade %}
                                     <div class="d-flex align-items-center gap-2">
-                                        <span class="badge {{ 'bg-success' if is_lulus else 'bg-danger' }} text-white px-2.5 py-1.5 rounded-pill fw-bold" style="font-size: 0.8rem;">
+                                        <span class="badge {{ 'bg-success' if is_lulus else 'bg-danger' }} text-white px-2 py-1 rounded-pill fw-bold" style="font-size: 0.8rem;">
                                             Grade {{ s.grade_rata_rata }}
                                         </span>
                                         <span class="badge {{ 'bg-success bg-opacity-10 text-success border border-success border-opacity-25' if is_lulus else 'bg-danger bg-opacity-10 text-danger border border-danger border-opacity-25' }} rounded-pill fw-bold" style="font-size: 0.72rem;">
                                             {{ s.status_kelulusan_rata_rata }}
                                         </span>
                                     </div>
-                                    <small class="text-muted d-block mt-0.5" style="font-size: 0.7rem;">
+                                    <small class="text-muted d-block mt-1" style="font-size: 0.7rem;">
                                         {{ predikat_label_map.get(s.grade_rata_rata, '') }}
-                                        {% if s.jumlah_c >= 5 %}
+                                        {% if s.jumlah_c >= 4 %}
                                             <span class="text-danger fw-bold">({{ s.jumlah_c }}x Grade C)</span>
                                         {% endif %}
                                     </small>
@@ -463,53 +476,56 @@
                             </td>
 
                             <td class="text-center" style="min-width: 275px;">
-                                <div class="d-flex flex-column gap-1.5 align-items-center">
-                                    <div class="d-flex align-items-center gap-1.5 w-100 justify-content-center">
-                                        <button type="button" class="btn btn-act btn-tahsin-sky btn-sm px-2.5 py-1.5 rounded-pill flex-fill fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalTahsin{{ s.id }}" title="Input Predikat Tahsin">
+                                <div class="d-flex flex-column gap-1 align-items-center">
+                                    <div class="d-flex align-items-center gap-1 w-100 justify-content-center">
+                                        <button type="button" class="btn btn-act btn-tahsin-sky btn-sm px-2 py-1 rounded-pill flex-fill fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalTahsin{{ s.id }}" title="Input Predikat Tahsin">
                                             <i class="bi bi-book"></i> +Tahsin
                                         </button>
-                                        <button type="button" class="btn btn-act btn-tahfidz-emerald btn-sm px-2.5 py-1.5 rounded-pill flex-fill fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalTahfidz{{ s.id }}" title="Input Setoran Tahfidz">
+                                        <button type="button" class="btn btn-act btn-tahfidz-emerald btn-sm px-2 py-1 rounded-pill flex-fill fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalTahfidz{{ s.id }}" title="Input Setoran Tahfidz">
                                             <i class="bi bi-journal-check"></i> +Tahfidz
                                         </button>
                                     </div>
 
-                                    <div class="d-flex align-items-center gap-1.5 w-100 justify-content-center">
-                                        <button type="button" class="btn btn-act btn-histori-slate btn-sm px-2.5 py-1 rounded-pill flex-fill position-relative fw-bold" data-bs-toggle="modal" data-bs-target="#modalHistori{{ s.id }}" title="Lihat Histori Input & Catatan Orang Tua">
+                                    <div class="d-flex align-items-center gap-1 w-100 justify-content-center">
+                                        <button type="button" class="btn btn-act btn-histori-slate btn-sm px-2 py-1 rounded-pill flex-fill position-relative fw-bold" data-bs-toggle="modal" data-bs-target="#modalHistori{{ s.id }}" title="Lihat Histori Input & Catatan Orang Tua">
                                             <i class="bi bi-clock-history"></i> Histori
                                             {% set total_setoran_murid = (s.tahsin|length) + (s.tahfidz|length) %}
                                             {% if total_setoran_murid > 0 %}
-                                                <span class="badge bg-dark bg-opacity-75 text-white rounded-pill px-1.5" style="font-size: 0.65rem;">{{ total_setoran_murid }}</span>
+                                                <span class="badge bg-dark bg-opacity-75 text-white rounded-pill px-2" style="font-size: 0.65rem;">{{ total_setoran_murid }}</span>
                                             {% endif %}
                                             {% if s.has_catatan_ortu %}
-                                                <span class="badge bg-warning text-dark border border-warning rounded-pill px-1.5" style="font-size: 0.65rem;" title="Ada Catatan Orang Tua!">
+                                                <span class="badge bg-warning text-dark border border-warning rounded-pill px-2" style="font-size: 0.65rem;" title="Ada Catatan Orang Tua!">
                                                     <i class="bi bi-chat-dots-fill"></i>
                                                 </span>
                                             {% elif s.has_paraf_ortu %}
-                                                <span class="badge bg-success text-white rounded-pill px-1.5" style="font-size: 0.65rem;" title="Ada Paraf Ortu">
+                                                <span class="badge bg-success text-white rounded-pill px-2" style="font-size: 0.65rem;" title="Ada Paraf Ortu">
                                                     <i class="bi bi-check-lg"></i>
                                                 </span>
                                             {% endif %}
                                         </button>
 
-                                        <button type="button" class="btn btn-act btn-outline-dark btn-sm rounded-circle p-1 d-inline-flex align-items-center justify-content-center" style="width: 31px; height: 31px;" data-bs-toggle="modal" data-bs-target="#modalEditMurid{{ s.id }}" title="Ubah Nama & Username Murid">
+                                        <button type="button" class="btn btn-act btn-outline-dark btn-sm rounded-circle p-1 d-inline-flex align-items-center justify-content-center" style="width: 31px; height: 31px;" data-bs-toggle="modal" data-bs-target="#modalEditMurid{{ s.id }}" aria-label="Ubah data {{ s.nama }}" title="Ubah Nama & Username Murid">
                                             <i class="bi bi-pencil-square"></i>
                                         </button>
 
                                         <form action="{{ url_for('guru.reset_password_siswa', id_siswa=s.id) }}" method="POST" class="d-inline"
-                                              data-confirm="Password akun Orang Tua / Wali dari murid <strong>{{ s.nama }}</strong> (Username: <code>{{ s.ortu_username }}</code>) akan dikembalikan ke NISN awal (<code>{{ s.id }}</code>). Lanjutkan?"
+                                              data-confirm="Password akun Orang Tua / Wali dari murid {{ s.nama }} (Username: {{ s.ortu_username }}) akan dikembalikan ke NISN awal ({{ s.id }}). Lanjutkan?"
                                               data-confirm-title="Reset Password Wali Murid?"
                                               data-confirm-ok="Ya, Reset ke NISN"
                                               data-confirm-type="warning">
-                                            <button type="submit" class="btn btn-act btn-outline-warning btn-sm rounded-circle p-1 d-inline-flex align-items-center justify-content-center" style="width: 31px; height: 31px;" title="Reset Password Wali ke NISN">
+                                            {% if csrf_token is defined %}
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                            {% endif %}
+                                            <button type="submit" class="btn btn-act btn-outline-warning btn-sm rounded-circle p-1 d-inline-flex align-items-center justify-content-center" style="width: 31px; height: 31px;" aria-label="Reset password wali {{ s.nama }}" title="Reset Password Wali ke NISN">
                                                 <i class="bi bi-key-fill"></i>
                                             </button>
                                         </form>
 
-                                        <a href="/cetak_hafalan/{{ s.id }}" target="_blank" class="btn btn-act btn-light border btn-sm rounded-circle p-1 d-inline-flex align-items-center justify-content-center text-dark" style="width: 31px; height: 31px;" title="Cetak Rapor Digital PDF">
+                                        <a href="/cetak_hafalan/{{ s.id }}" target="_blank" rel="noopener noreferrer" class="btn btn-act btn-light border btn-sm rounded-circle p-1 d-inline-flex align-items-center justify-content-center text-dark" style="width: 31px; height: 31px;" aria-label="Cetak rapor {{ s.nama }}" title="Cetak Rapor Digital PDF">
                                             <i class="bi bi-printer"></i>
                                         </a>
 
-                                        <button type="button" class="btn btn-act btn-outline-danger btn-sm rounded-circle p-1 d-inline-flex align-items-center justify-content-center" style="width: 31px; height: 31px;" data-id="{{ s.id }}" data-nama="{{ s.nama }}" onclick="confirmHapusSiswa(this)" title="Hapus Data Murid">
+                                        <button type="button" class="btn btn-act btn-outline-danger btn-sm rounded-circle p-1 d-inline-flex align-items-center justify-content-center" style="width: 31px; height: 31px;" data-id="{{ s.id }}" data-nama="{{ s.nama }}" onclick="confirmHapusSiswa(this)" aria-label="Hapus murid {{ s.nama }}" title="Hapus Data Murid">
                                             <i class="bi bi-trash"></i>
                                         </button>
                                     </div>
@@ -539,7 +555,7 @@
             </div>
         </div>
 
-    </div>
+    </main>
 
     {% include 'guru/partials/_modals_guru.html' %}
     {% include 'components/_modals_widgets.html' %}

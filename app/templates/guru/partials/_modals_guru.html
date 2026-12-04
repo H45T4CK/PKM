@@ -244,7 +244,7 @@
     border-radius: 99px;
 }
 
-/* EDITORIAL RECORD CARD (CLEAN, NO NESTED BOX CLUTTER) */
+/* EDITORIAL RECORD CARD */
 .hm5-feed {
     display: flex;
     flex-direction: column;
@@ -356,7 +356,7 @@
     color: #e11d48 !important;
 }
 
-/* Clean Left-Border Editorial Quote (No Inner Box!) */
+/* Clean Left-Border Editorial Quote */
 .hm5-eval-quote {
     margin-top: 13px;
     padding-left: 12px;
@@ -599,28 +599,35 @@
 }
 </style>
 
-{% for s in siswa_list %}
+{% set safe_guru_classes = guru_classes or [] %}
+{% set safe_all_classes = all_classes or [] %}
+
+{% for s in (siswa_list or []) %}
     <!-- Hitung akurat jumlah respon/paraf orang tua untuk sinkronisasi badge & daftar -->
     {% set ns_ortu = namespace(count=0) %}
-    {% for t in s.tahsin %}
+    {% for t in (s.tahsin or []) %}
         {% if t.catatan_ortu or t.ceklist_ortu %}{% set ns_ortu.count = ns_ortu.count + 1 %}{% endif %}
     {% endfor %}
-    {% for f in s.tahfidz %}
+    {% for f in (s.tahfidz or []) %}
         {% if f.catatan_ortu or f.ceklist_ortu %}{% set ns_ortu.count = ns_ortu.count + 1 %}{% endif %}
     {% endfor %}
 
     <!-- 1. MODAL INPUT PREDIKAT TAHSIN (JILID & HALAMAN -> GRADE) -->
-    <div class="modal fade eval-modal" id="modalTahsin{{ s.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal fade eval-modal" id="modalTahsin{{ s.id }}" tabindex="-1" aria-labelledby="modalTahsinTitle{{ s.id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg">
                 <form action="/catat_tahsin/{{ s.id }}" method="POST" onsubmit="return syncMateriModal(this, 'tahsin')">
+                    {% if csrf_token is defined %}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% endif %}
+
                     <div class="modal-header modal-header-tahsin text-white border-0 py-3 px-4">
                         <div class="d-flex align-items-center gap-3 min-w-0">
                             <div class="modal-header-icon">
                                 <i class="bi bi-book-half"></i>
                             </div>
                             <div class="min-w-0">
-                                <h5 class="modal-title fw-bold mb-0 text-truncate" style="font-size: 1.05rem;">Input Penilaian Tahsin Murid</h5>
+                                <h5 class="modal-title fw-bold mb-0 text-truncate" id="modalTahsinTitle{{ s.id }}" style="font-size: 1.05rem;">Input Penilaian Tahsin Murid</h5>
                                 <small class="text-white-50 d-block text-truncate" style="font-size: 0.76rem;">Evaluasi bacaan Al-Qur'an &amp; Tajwid</small>
                             </div>
                         </div>
@@ -635,17 +642,17 @@
                                 </div>
                                 <div class="min-w-0">
                                     <div class="fw-bold text-dark text-truncate" style="font-size: 0.92rem;">{{ s.nama }}</div>
-                                    <small class="text-muted d-block text-truncate" style="font-size: 0.76rem;">NISN: <strong>{{ s.id }}</strong> • Kelas <strong>{{ s.kelas }}</strong></small>
+                                    <small class="text-muted d-block text-truncate" style="font-size: 0.76rem;">NISN: <strong>{{ s.id }}</strong> &bull; Kelas <strong>{{ s.kelas }}</strong></small>
                                 </div>
                             </div>
                             <span class="badge bg-white text-dark border rounded-pill px-3 py-1 fw-semibold flex-shrink-0" style="font-size: 0.72rem;">Setoran Baru</span>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold text-dark mb-1" style="font-size: 0.82rem;">
+                            <label for="inputTanggalTahsin{{ s.id }}" class="form-label fw-bold text-dark mb-1" style="font-size: 0.82rem;">
                                 <i class="bi bi-calendar-event text-primary me-1"></i> Tanggal Setor
                             </label>
-                            <input type="date" name="tanggal" class="form-control rounded-3 bg-light border" value="{{ now_date }}" required>
+                            <input type="date" id="inputTanggalTahsin{{ s.id }}" name="tanggal" class="form-control rounded-3 bg-light border" value="{{ now_date }}" required>
                         </div>
 
                         <!-- STEP 1 TAHSIN: Jilid Ummi & Halaman (1–40) -->
@@ -658,7 +665,7 @@
                                 <div class="col-12 col-sm-5">
                                     <div class="smart-combo-wrap combo-sky" data-combo-type="jilid">
                                         <div class="smart-combo-box">
-                                            <input type="text" class="smart-combo-input fw-semibold materi-prefix-input" placeholder="Pilih / ketik jilid..." autocomplete="off" required>
+                                            <input type="text" class="smart-combo-input fw-semibold materi-prefix-input" placeholder="Pilih / ketik jilid..." aria-label="Pilih atau ketik jilid" autocomplete="off" required>
                                             <button type="button" class="smart-combo-clear" tabindex="-1" title="Hapus pilihan" aria-label="Hapus">
                                                 <i class="bi bi-x-lg"></i>
                                             </button>
@@ -672,7 +679,7 @@
                                 <div class="col-12 col-sm-7">
                                     <div class="smart-combo-wrap combo-sky" data-combo-type="tahsin">
                                         <div class="smart-combo-box">
-                                            <input type="text" class="smart-combo-input materi-detail-input" placeholder="Pilih / ketik hal. 1–40..." autocomplete="off" required>
+                                            <input type="text" class="smart-combo-input materi-detail-input" placeholder="Pilih / ketik hal. 1–40..." aria-label="Pilih atau ketik halaman" autocomplete="off" required>
                                             <button type="button" class="smart-combo-clear" tabindex="-1" title="Hapus pilihan" aria-label="Hapus">
                                                 <i class="bi bi-x-lg"></i>
                                             </button>
@@ -689,9 +696,9 @@
                         <!-- STEP 2 TAHSIN: Pilih Predikat (Grade) -->
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <label class="form-label fw-bold text-dark mb-0" style="font-size: 0.82rem;">
+                                <span class="form-label fw-bold text-dark mb-0" style="font-size: 0.82rem;">
                                     <i class="bi bi-award text-primary me-1"></i> Pilih Predikat (Grade)
-                                </label>
+                                </span>
                                 <span id="labelStatusTahsin{{ s.id }}" class="badge bg-success text-white px-3 py-1 rounded-pill" style="font-size: 0.72rem;">
                                     <i class="bi bi-check-circle-fill me-1"></i> Status: LULUS
                                 </span>
@@ -703,7 +710,7 @@
                                     <label class="grade-option-card grade-pass w-100" for="tahsinGradeA_{{ s.id }}">
                                         <div>
                                             <div class="fw-bold text-dark" style="font-size: 0.9rem;">Grade A</div>
-                                            <small class="text-muted" style="font-size: 0.72rem;">Sangat Baik • <strong>Mumtaz</strong></small>
+                                            <small class="text-muted" style="font-size: 0.72rem;">Sangat Baik &bull; <strong>Mumtaz</strong></small>
                                         </div>
                                         <span class="grade-check-circle"><i class="bi bi-check-lg"></i></span>
                                     </label>
@@ -713,7 +720,7 @@
                                     <label class="grade-option-card grade-pass w-100" for="tahsinGradeBPlus_{{ s.id }}">
                                         <div>
                                             <div class="fw-bold text-dark" style="font-size: 0.9rem;">Grade B+</div>
-                                            <small class="text-muted" style="font-size: 0.72rem;">Baik Sekali • <strong>Jayyid Jiddan</strong></small>
+                                            <small class="text-muted" style="font-size: 0.72rem;">Baik Sekali &bull; <strong>Jayyid Jiddan</strong></small>
                                         </div>
                                         <span class="grade-check-circle"><i class="bi bi-check-lg"></i></span>
                                     </label>
@@ -723,7 +730,7 @@
                                     <label class="grade-option-card grade-pass w-100" for="tahsinGradeB_{{ s.id }}">
                                         <div>
                                             <div class="fw-bold text-dark" style="font-size: 0.9rem;">Grade B</div>
-                                            <small class="text-muted" style="font-size: 0.72rem;">Baik • <strong>Jayyid</strong></small>
+                                            <small class="text-muted" style="font-size: 0.72rem;">Baik &bull; <strong>Jayyid</strong></small>
                                         </div>
                                         <span class="grade-check-circle"><i class="bi bi-check-lg"></i></span>
                                     </label>
@@ -733,25 +740,25 @@
                                     <label class="grade-option-card grade-fail w-100" for="tahsinGradeC_{{ s.id }}">
                                         <div>
                                             <div class="fw-bold text-dark" style="font-size: 0.9rem;">Grade C</div>
-                                            <small class="text-muted" style="font-size: 0.72rem;">Bimbingan • <strong>Maqbul</strong></small>
+                                            <small class="text-muted" style="font-size: 0.72rem;">Bimbingan &bull; <strong>Maqbul</strong></small>
                                         </div>
                                         <span class="grade-check-circle"><i class="bi bi-x-lg"></i></span>
                                     </label>
                                 </div>
                             </div>
                             <small class="text-muted d-block mt-2" style="font-size: 0.73rem;">
-                                <i class="bi bi-info-circle me-1"></i> Standar ketuntasan minimal SDIT: <strong>Grade B</strong> (jika mendapat Grade C sebanyak <strong>4×</strong> otomatis Tidak Lulus).
+                                <i class="bi bi-info-circle me-1"></i> Standar ketuntasan minimal SDIT: <strong>Grade B</strong> (jika mendapat Grade C sebanyak <strong>4&times;</strong> otomatis Tidak Lulus).
                             </small>
                         </div>
 
                         <!-- STEP 3 TAHSIN: Catatan Tajwid -->
                         <div class="mb-1">
-                            <label class="form-label fw-bold text-dark mb-1" style="font-size: 0.82rem;">
+                            <label for="inputCatatanTahsin{{ s.id }}" class="form-label fw-bold text-dark mb-1" style="font-size: 0.82rem;">
                                 <i class="bi bi-chat-square-text text-primary me-1"></i> Catatan Tajwid &amp; Makhorijul Huruf
                             </label>
                             <div class="smart-combo-wrap combo-sky" data-combo-type="catatan-tahsin">
                                 <div class="smart-combo-box">
-                                    <input type="text" name="catatan" class="smart-combo-input" placeholder="Pilih / ketik catatan tajwid..." autocomplete="off">
+                                    <input type="text" id="inputCatatanTahsin{{ s.id }}" name="catatan" class="smart-combo-input" placeholder="Pilih / ketik catatan tajwid..." autocomplete="off">
                                     <button type="button" class="smart-combo-clear" tabindex="-1" title="Kosongkan catatan" aria-label="Kosongkan">
                                         <i class="bi bi-x-lg"></i>
                                     </button>
@@ -776,17 +783,21 @@
     </div>
 
     <!-- 2. MODAL INPUT SETORAN TAHFIDZ (JUZ, SURAH & AYAT -> GRADE) -->
-    <div class="modal fade eval-modal" id="modalTahfidz{{ s.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal fade eval-modal" id="modalTahfidz{{ s.id }}" tabindex="-1" aria-labelledby="modalTahfidzTitle{{ s.id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg">
                 <form action="/catat_tahfidz/{{ s.id }}" method="POST" onsubmit="return syncMateriModal(this, 'tahfidz')">
+                    {% if csrf_token is defined %}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% endif %}
+
                     <div class="modal-header modal-header-tahfidz text-white border-0 py-3 px-4">
                         <div class="d-flex align-items-center gap-3 min-w-0">
                             <div class="modal-header-icon">
                                 <i class="bi bi-journal-bookmark-fill"></i>
                             </div>
                             <div class="min-w-0">
-                                <h5 class="modal-title fw-bold mb-0 text-truncate" style="font-size: 1.05rem;">Input Setoran Tahfidz Murid</h5>
+                                <h5 class="modal-title fw-bold mb-0 text-truncate" id="modalTahfidzTitle{{ s.id }}" style="font-size: 1.05rem;">Input Setoran Tahfidz Murid</h5>
                                 <small class="text-white-50 d-block text-truncate" style="font-size: 0.76rem;">Input hafalan &amp; mutqin murid</small>
                             </div>
                         </div>
@@ -801,17 +812,17 @@
                                 </div>
                                 <div class="min-w-0">
                                     <div class="fw-bold text-dark text-truncate" style="font-size: 0.92rem;">{{ s.nama }}</div>
-                                    <small class="text-muted d-block text-truncate" style="font-size: 0.76rem;">NISN: <strong>{{ s.id }}</strong> • Kelas <strong>{{ s.kelas }}</strong></small>
+                                    <small class="text-muted d-block text-truncate" style="font-size: 0.76rem;">NISN: <strong>{{ s.id }}</strong> &bull; Kelas <strong>{{ s.kelas }}</strong></small>
                                 </div>
                             </div>
                             <span class="badge bg-white text-success border border-success border-opacity-25 rounded-pill px-3 py-1 fw-semibold flex-shrink-0" style="font-size: 0.72rem;">Setoran Baru</span>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold text-dark mb-1" style="font-size: 0.82rem;">
+                            <label for="inputTanggalTahfidz{{ s.id }}" class="form-label fw-bold text-dark mb-1" style="font-size: 0.82rem;">
                                 <i class="bi bi-calendar-event text-success me-1"></i> Tanggal Setor
                             </label>
-                            <input type="date" name="tanggal" class="form-control rounded-3 bg-light border" value="{{ now_date }}" required>
+                            <input type="date" id="inputTanggalTahfidz{{ s.id }}" name="tanggal" class="form-control rounded-3 bg-light border" value="{{ now_date }}" required>
                         </div>
 
                         <!-- STEP 1 TAHFIDZ: Juz (1–30), 114 Surah & Ayat Terakhir -->
@@ -824,7 +835,7 @@
                                 <div class="col-12 col-sm-5">
                                     <div class="smart-combo-wrap combo-emerald" data-combo-type="juz">
                                         <div class="smart-combo-box">
-                                            <input type="text" class="smart-combo-input fw-semibold materi-prefix-input" placeholder="Pilih / ketik Juz..." autocomplete="off">
+                                            <input type="text" class="smart-combo-input fw-semibold materi-prefix-input" placeholder="Pilih / ketik Juz..." aria-label="Pilih atau ketik Juz" autocomplete="off">
                                             <button type="button" class="smart-combo-clear" tabindex="-1" title="Hapus pilihan" aria-label="Hapus">
                                                 <i class="bi bi-x-lg"></i>
                                             </button>
@@ -838,7 +849,7 @@
                                 <div class="col-12 col-sm-7">
                                     <div class="smart-combo-wrap combo-emerald" data-combo-type="tahfidz">
                                         <div class="smart-combo-box">
-                                            <input type="text" class="smart-combo-input materi-detail-input" placeholder="Pilih / ketik 114 surah..." autocomplete="off" required>
+                                            <input type="text" class="smart-combo-input materi-detail-input" placeholder="Pilih / ketik 114 surah..." aria-label="Pilih atau ketik surah" autocomplete="off" required>
                                             <button type="button" class="smart-combo-clear" tabindex="-1" title="Hapus pilihan" aria-label="Hapus">
                                                 <i class="bi bi-x-lg"></i>
                                             </button>
@@ -852,7 +863,7 @@
                             </div>
                             <div class="smart-combo-wrap combo-emerald" data-combo-type="ayat">
                                 <div class="smart-combo-box">
-                                    <input type="text" class="smart-combo-input materi-ayat-input" placeholder="Pilih / ketik ayat (misal 1-10 / Khatam)..." autocomplete="off">
+                                    <input type="text" class="smart-combo-input materi-ayat-input" placeholder="Pilih / ketik ayat (misal 1-10 / Khatam)..." aria-label="Pilih atau ketik ayat" autocomplete="off">
                                     <button type="button" class="smart-combo-clear" tabindex="-1" title="Hapus ayat" aria-label="Hapus">
                                         <i class="bi bi-x-lg"></i>
                                     </button>
@@ -867,9 +878,9 @@
                         <!-- STEP 2 TAHFIDZ: Pilih Predikat (Grade) -->
                         <div class="mb-3">
                             <div class="d-flex justify-content-between align-items-center mb-2">
-                                <label class="form-label fw-bold text-dark mb-0" style="font-size: 0.82rem;">
+                                <span class="form-label fw-bold text-dark mb-0" style="font-size: 0.82rem;">
                                     <i class="bi bi-award text-success me-1"></i> Pilih Predikat (Grade)
-                                </label>
+                                </span>
                                 <span id="labelStatusTahfidz{{ s.id }}" class="badge bg-success text-white px-3 py-1 rounded-pill" style="font-size: 0.72rem;">
                                     <i class="bi bi-check-circle-fill me-1"></i> Status: LULUS
                                 </span>
@@ -881,7 +892,7 @@
                                     <label class="grade-option-card grade-pass w-100" for="tahfidzGradeA_{{ s.id }}">
                                         <div>
                                             <div class="fw-bold text-dark" style="font-size: 0.9rem;">Grade A</div>
-                                            <small class="text-muted" style="font-size: 0.72rem;">Sangat Baik • <strong>Mumtaz</strong></small>
+                                            <small class="text-muted" style="font-size: 0.72rem;">Sangat Baik &bull; <strong>Mumtaz</strong></small>
                                         </div>
                                         <span class="grade-check-circle"><i class="bi bi-check-lg"></i></span>
                                     </label>
@@ -891,7 +902,7 @@
                                     <label class="grade-option-card grade-pass w-100" for="tahfidzGradeBPlus_{{ s.id }}">
                                         <div>
                                             <div class="fw-bold text-dark" style="font-size: 0.9rem;">Grade B+</div>
-                                            <small class="text-muted" style="font-size: 0.72rem;">Baik Sekali • <strong>Jayyid Jiddan</strong></small>
+                                            <small class="text-muted" style="font-size: 0.72rem;">Baik Sekali &bull; <strong>Jayyid Jiddan</strong></small>
                                         </div>
                                         <span class="grade-check-circle"><i class="bi bi-check-lg"></i></span>
                                     </label>
@@ -901,7 +912,7 @@
                                     <label class="grade-option-card grade-pass w-100" for="tahfidzGradeB_{{ s.id }}">
                                         <div>
                                             <div class="fw-bold text-dark" style="font-size: 0.9rem;">Grade B</div>
-                                            <small class="text-muted" style="font-size: 0.72rem;">Baik • <strong>Jayyid</strong></small>
+                                            <small class="text-muted" style="font-size: 0.72rem;">Baik &bull; <strong>Jayyid</strong></small>
                                         </div>
                                         <span class="grade-check-circle"><i class="bi bi-check-lg"></i></span>
                                     </label>
@@ -911,25 +922,25 @@
                                     <label class="grade-option-card grade-fail w-100" for="tahfidzGradeC_{{ s.id }}">
                                         <div>
                                             <div class="fw-bold text-dark" style="font-size: 0.9rem;">Grade C</div>
-                                            <small class="text-muted" style="font-size: 0.72rem;">Bimbingan • <strong>Maqbul</strong></small>
+                                            <small class="text-muted" style="font-size: 0.72rem;">Bimbingan &bull; <strong>Maqbul</strong></small>
                                         </div>
                                         <span class="grade-check-circle"><i class="bi bi-x-lg"></i></span>
                                     </label>
                                 </div>
                             </div>
                             <small class="text-muted d-block mt-2" style="font-size: 0.73rem;">
-                                <i class="bi bi-info-circle me-1"></i> Standar ketuntasan minimal SDIT: <strong>Grade B</strong> (jika mendapat Grade C sebanyak <strong>4×</strong> otomatis Tidak Lulus).
+                                <i class="bi bi-info-circle me-1"></i> Standar ketuntasan minimal SDIT: <strong>Grade B</strong> (jika mendapat Grade C sebanyak <strong>4&times;</strong> otomatis Tidak Lulus).
                             </small>
                         </div>
 
                         <!-- STEP 3 TAHFIDZ: Catatan Kelancaran -->
                         <div class="mb-1">
-                            <label class="form-label fw-bold text-dark mb-1" style="font-size: 0.82rem;">
+                            <label for="inputCatatanTahfidz{{ s.id }}" class="form-label fw-bold text-dark mb-1" style="font-size: 0.82rem;">
                                 <i class="bi bi-chat-square-text text-success me-1"></i> Catatan Kelancaran &amp; Mutqin
                             </label>
                             <div class="smart-combo-wrap combo-emerald" data-combo-type="catatan-tahfidz">
                                 <div class="smart-combo-box">
-                                    <input type="text" name="catatan" class="smart-combo-input" placeholder="Pilih / ketik catatan kelancaran..." autocomplete="off">
+                                    <input type="text" id="inputCatatanTahfidz{{ s.id }}" name="catatan" class="smart-combo-input" placeholder="Pilih / ketik catatan kelancaran..." autocomplete="off">
                                     <button type="button" class="smart-combo-clear" tabindex="-1" title="Kosongkan catatan" aria-label="Kosongkan">
                                         <i class="bi bi-x-lg"></i>
                                     </button>
@@ -954,42 +965,46 @@
     </div>
 
     <!-- 3. MODAL EDIT DATA MURID & USERNAME -->
-    <div class="modal fade" id="modalEditMurid{{ s.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="modalEditMurid{{ s.id }}" tabindex="-1" aria-labelledby="modalEditMuridGuruTitle{{ s.id }}" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg overflow-hidden" style="border-radius: 20px;">
-                <form action="/edit_siswa/{{ s.id }}" method="POST">
+                <form action="/edit_siswa/{{ s.id }}" method="POST" autocomplete="off">
+                    {% if csrf_token is defined %}
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    {% endif %}
+
                     <div class="modal-header modal-header-histori text-white border-0 py-3 px-4">
                         <div class="d-flex align-items-center gap-3">
                             <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; background: rgba(255,255,255,0.14);">
                                 <i class="bi bi-pencil-square fs-5 text-warning"></i>
                             </div>
                             <div>
-                                <h5 class="modal-title fw-bold mb-0 fs-6">Ubah Data Murid &amp; Akun Login</h5>
+                                <h5 class="modal-title fw-bold mb-0 fs-6" id="modalEditMuridGuruTitle{{ s.id }}">Ubah Data Murid &amp; Akun Login</h5>
                                 <small class="text-white-50" style="font-size: 0.72rem;">NISN / ID: {{ s.id }}</small>
                             </div>
                         </div>
-                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
                     </div>
                     <div class="modal-body p-4">
                         <div class="mb-3">
-                            <label class="form-label fw-bold small text-dark mb-1">Nama Lengkap Murid</label>
-                            <input type="text" name="nama" class="form-control rounded-3 bg-light border fw-medium" value="{{ s.nama }}" required>
+                            <label for="inputEditNamaGuru{{ s.id }}" class="form-label fw-bold small text-dark mb-1">Nama Lengkap Murid</label>
+                            <input type="text" id="inputEditNamaGuru{{ s.id }}" name="nama" class="form-control rounded-3 bg-light border fw-medium" value="{{ s.nama }}" required>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label fw-bold small text-dark mb-1">Username Login Murid / Wali</label>
-                            <input type="text" name="username" class="form-control rounded-3 bg-light border fw-medium" value="{{ s.ortu_username }}" required>
+                            <label for="inputEditUserGuru{{ s.id }}" class="form-label fw-bold small text-dark mb-1">Username Login Murid / Wali</label>
+                            <input type="text" id="inputEditUserGuru{{ s.id }}" name="username" class="form-control rounded-3 bg-light border fw-medium" value="{{ s.ortu_username }}" autocomplete="off" required>
                             <small class="text-muted" style="font-size: 0.72rem;">Digunakan orang tua untuk login ke portal SDIT BINA MULIA.</small>
                         </div>
 
                         <div class="row g-2">
                             <div class="col-6">
-                                <label class="form-label fw-bold small text-dark mb-1">Kelas Binaan</label>
-                                <input type="text" name="kelas" class="form-control rounded-3 bg-light border fw-bold" value="{{ s.kelas }}" required>
+                                <label for="inputEditKelasGuru{{ s.id }}" class="form-label fw-bold small text-dark mb-1">Kelas Binaan</label>
+                                <input type="text" id="inputEditKelasGuru{{ s.id }}" name="kelas" class="form-control rounded-3 bg-light border fw-bold" value="{{ s.kelas }}" required>
                             </div>
                             <div class="col-6">
-                                <label class="form-label fw-bold small text-dark mb-1">Status Murid</label>
-                                <select name="status" class="form-select rounded-3 bg-light border fw-semibold">
+                                <label for="selectEditStatusGuru{{ s.id }}" class="form-label fw-bold small text-dark mb-1">Status Murid</label>
+                                <select id="selectEditStatusGuru{{ s.id }}" name="status" class="form-select rounded-3 bg-light border fw-semibold">
                                     <option value="Aktif" {{ 'selected' if s.status_clean == 'Aktif' else '' }}>Aktif</option>
                                     <option value="Tidak Aktif" {{ 'selected' if s.status_clean != 'Aktif' else '' }}>Tidak Aktif</option>
                                 </select>
@@ -1008,26 +1023,26 @@
     </div>
 
     <!-- 4. MODAL HISTORI V5 (STUDENT PASS + DESKTOP SPLIT DASHBOARD) -->
-    <div class="modal fade modal-histori-v2" id="modalHistori{{ s.id }}" tabindex="-1" aria-hidden="true">
+    <div class="modal fade modal-histori-v2" id="modalHistori{{ s.id }}" tabindex="-1" aria-labelledby="modalHistoriTitle{{ s.id }}" aria-hidden="true">
         <div class="modal-dialog">
             <div class="modal-content border-0 shadow-lg hm5-shell">
                 <!-- MOBILE & TABLET HERO PASS (< 992px) -->
                 <div class="hm5-mobile-hero">
                     <div class="hm5-m-toprow">
                         <div class="d-flex align-items-center gap-2 flex-grow-1 min-w-0">
-                            <div class="hm5-m-avatar">{{ s.nama[0]|upper }}</div>
+                            <div class="hm5-m-avatar">{{ s.nama[0]|upper if s.nama else 'M' }}</div>
                             <div class="min-w-0 flex-grow-1">
                                 <div class="d-flex align-items-center gap-2 min-w-0">
                                     <h5 class="fw-bold mb-0 text-truncate" style="font-size: 0.96rem;">{{ s.nama }}</h5>
                                     <span class="badge rounded-pill px-2 py-1 fw-bold flex-shrink-0" style="background: rgba(255,255,255,0.16); font-size: 0.66rem;">{{ s.kelas }}</span>
                                 </div>
                                 <small class="text-white-50 d-block text-truncate" style="font-size: 0.7rem;">
-                                    NISN <strong class="text-white">{{ s.id }}</strong> • Rekam Tahsin &amp; Tahfidz
+                                    NISN <strong class="text-white">{{ s.id }}</strong> &bull; Rekam Tahsin &amp; Tahfidz
                                 </small>
                             </div>
                         </div>
                         <div class="d-flex align-items-center gap-2 flex-shrink-0">
-                            <a href="/cetak_hafalan/{{ s.id }}" target="_blank" class="hm5-m-iconbtn" title="Cetak Rapor PDF" aria-label="Cetak Rapor PDF">
+                            <a href="/cetak_hafalan/{{ s.id }}" target="_blank" rel="noopener noreferrer" class="hm5-m-iconbtn" title="Cetak Rapor PDF" aria-label="Cetak Rapor PDF">
                                 <i class="bi bi-printer-fill"></i>
                             </a>
                             <button type="button" class="hm5-m-iconbtn" data-bs-dismiss="modal" title="Tutup" aria-label="Tutup">
@@ -1047,7 +1062,7 @@
                                     {{ 'Grade ' + s.grade_tahsin if s.grade_tahsin != '-' else 'Belum Ada' }}
                                 </div>
                             </div>
-                            <span class="hm5-m-cell-tag">{{ s.tahsin|length }}×</span>
+                            <span class="hm5-m-cell-tag">{{ (s.tahsin or [])|length }}&times;</span>
                         </div>
 
                         <div class="hm5-m-glass-cell">
@@ -1059,7 +1074,7 @@
                                     {{ 'Grade ' + s.grade_tahfidz if s.grade_tahfidz != '-' else 'Belum Ada' }}
                                 </div>
                             </div>
-                            <span class="hm5-m-cell-tag">{{ s.tahfidz|length }}×</span>
+                            <span class="hm5-m-cell-tag">{{ (s.tahfidz or [])|length }}&times;</span>
                         </div>
 
                         <div class="hm5-m-glass-cell">
@@ -1094,12 +1109,12 @@
                     <aside class="hm5-sidebar">
                         <div>
                             <div class="d-flex align-items-center gap-3 mb-3">
-                                <div class="hm5-side-avatar">{{ s.nama[0]|upper }}</div>
+                                <div class="hm5-side-avatar">{{ s.nama[0]|upper if s.nama else 'M' }}</div>
                                 <div class="min-w-0">
                                     <span class="badge rounded-pill px-2 py-1 fw-bold mb-1" style="background: rgba(16, 185, 129, 0.24); color: #a7f3d0; font-size: 0.68rem;">
-                                        Kelas {{ s.kelas }} • NISN {{ s.id }}
+                                        Kelas {{ s.kelas }} &bull; NISN {{ s.id }}
                                     </span>
-                                    <h5 class="fw-bold mb-0 text-white" style="font-size: 1.05rem; line-height: 1.3;">{{ s.nama }}</h5>
+                                    <h5 class="fw-bold mb-0 text-white" id="modalHistoriTitle{{ s.id }}" style="font-size: 1.05rem; line-height: 1.3;">{{ s.nama }}</h5>
                                 </div>
                             </div>
 
@@ -1110,7 +1125,7 @@
                                         <span class="hm5-bento-dot" style="background: #38bdf8;"></span> Tahsin
                                     </span>
                                     <div class="hm5-bento-val">{{ 'Grade ' + s.grade_tahsin if s.grade_tahsin != '-' else '-' }}</div>
-                                    <small class="hm5-bento-sub">{{ s.tahsin|length }}× setoran</small>
+                                    <small class="hm5-bento-sub">{{ (s.tahsin or [])|length }}&times; setoran</small>
                                 </div>
 
                                 <div class="hm5-bento-item">
@@ -1118,7 +1133,7 @@
                                         <span class="hm5-bento-dot" style="background: #34d399;"></span> Tahfidz
                                     </span>
                                     <div class="hm5-bento-val">{{ 'Grade ' + s.grade_tahfidz if s.grade_tahfidz != '-' else '-' }}</div>
-                                    <small class="hm5-bento-sub">{{ s.tahfidz|length }}× setoran</small>
+                                    <small class="hm5-bento-sub">{{ (s.tahfidz or [])|length }}&times; setoran</small>
                                 </div>
 
                                 <div class="hm5-bento-item">
@@ -1127,7 +1142,7 @@
                                     </span>
                                     <div class="hm5-bento-val">{{ 'Grade ' + s.grade_rata_rata if s.grade_rata_rata != '-' else '-' }}</div>
                                     <small class="hm5-bento-sub {{ 'text-warning' if s.status_kelulusan_rata_rata == 'Tidak Lulus' else '' }}">
-                                        {{ s.status_kelulusan_rata_rata }}{% if s.jumlah_c > 0 %} ({{ s.jumlah_c }}× C){% endif %}
+                                        {{ s.status_kelulusan_rata_rata }}{% if s.jumlah_c > 0 %} ({{ s.jumlah_c }}&times; C){% endif %}
                                     </small>
                                 </div>
 
@@ -1148,7 +1163,7 @@
                             <button type="button" class="btn btn-tahfidz-emerald rounded-3 py-2 fw-bold shadow-sm w-100" data-bs-dismiss="modal" data-bs-toggle="modal" data-bs-target="#modalTahfidz{{ s.id }}">
                                 <i class="bi bi-plus-lg me-1"></i> Input Setoran Tahfidz
                             </button>
-                            <a href="/cetak_hafalan/{{ s.id }}" target="_blank" class="hm5-side-btn-rapor">
+                            <a href="/cetak_hafalan/{{ s.id }}" target="_blank" rel="noopener noreferrer" class="hm5-side-btn-rapor">
                                 <i class="bi bi-printer-fill text-warning"></i> Cetak Rapor PDF
                             </a>
                         </div>
@@ -1158,20 +1173,20 @@
                     <div class="hm5-main">
                         <div class="hm5-main-topbar">
                             <ul class="nav hm5-tabs" role="tablist">
-                                <li class="nav-item">
-                                    <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-histori-tahsin-{{ s.id }}" type="button">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-histori-tahsin-{{ s.id }}" type="button" role="tab">
                                         <span>Tahsin</span>
-                                        <span class="hm5-tab-pill">{{ s.tahsin|length }}</span>
+                                        <span class="hm5-tab-pill">{{ (s.tahsin or [])|length }}</span>
                                     </button>
                                 </li>
-                                <li class="nav-item">
-                                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-histori-tahfidz-{{ s.id }}" type="button">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-histori-tahfidz-{{ s.id }}" type="button" role="tab">
                                         <span>Tahfidz</span>
-                                        <span class="hm5-tab-pill">{{ s.tahfidz|length }}</span>
+                                        <span class="hm5-tab-pill">{{ (s.tahfidz or [])|length }}</span>
                                     </button>
                                 </li>
-                                <li class="nav-item">
-                                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-histori-ortu-{{ s.id }}" type="button">
+                                <li class="nav-item" role="presentation">
+                                    <button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-histori-ortu-{{ s.id }}" type="button" role="tab">
                                         <span>Paraf Ortu</span>
                                         <span class="hm5-tab-pill">{{ ns_ortu.count }}</span>
                                     </button>
@@ -1185,7 +1200,7 @@
 
                         <div class="tab-content hm5-scroll-area">
                             <!-- TAB 1: RIWAYAT TAHSIN -->
-                            <div class="tab-pane fade show active" id="tab-histori-tahsin-{{ s.id }}">
+                            <div class="tab-pane fade show active" id="tab-histori-tahsin-{{ s.id }}" role="tabpanel">
                                 {% if s.tahsin %}
                                 <div class="hm5-feed">
                                     {% set total_t = s.tahsin|length %}
@@ -1204,10 +1219,10 @@
                                                     <h6 class="hm5-entry-title">{{ materi_t }}</h6>
                                                     <div class="hm5-entry-meta">
                                                         <span class="fw-bold text-dark">#{{ total_t - loop.index0 }}</span>
-                                                        <span>•</span>
+                                                        <span>&bull;</span>
                                                         <span>{{ t.tanggal|date_dmy }}</span>
                                                         {% if t.penilai %}
-                                                            <span>•</span>
+                                                            <span>&bull;</span>
                                                             <span>{{ t.penilai }}</span>
                                                         {% endif %}
                                                     </div>
@@ -1220,10 +1235,11 @@
                                                 </span>
                                                 <a href="{{ url_for('guru.hapus_tahsin', rec_id=t.id) }}"
                                                    class="hm5-trash-icon"
-                                                   data-confirm="Apakah Anda yakin ingin menghapus catatan penilaian Tahsin <strong>{{ materi_t }}</strong> ({{ t.tanggal|date_dmy }})?"
+                                                   data-confirm="Apakah Anda yakin ingin menghapus catatan penilaian Tahsin {{ materi_t }} ({{ t.tanggal|date_dmy }})?"
                                                    data-confirm-title="Hapus Catatan Tahsin?"
                                                    data-confirm-ok="Ya, Hapus"
                                                    data-confirm-type="danger"
+                                                   aria-label="Hapus catatan Tahsin {{ materi_t }}"
                                                    title="Hapus Catatan">
                                                     <i class="bi bi-trash3"></i>
                                                 </a>
@@ -1273,7 +1289,7 @@
                             </div>
 
                             <!-- TAB 2: RIWAYAT TAHFIDZ -->
-                            <div class="tab-pane fade" id="tab-histori-tahfidz-{{ s.id }}">
+                            <div class="tab-pane fade" id="tab-histori-tahfidz-{{ s.id }}" role="tabpanel">
                                 {% if s.tahfidz %}
                                 <div class="hm5-feed">
                                     {% set total_f = s.tahfidz|length %}
@@ -1292,10 +1308,10 @@
                                                     <h6 class="hm5-entry-title">{{ materi_f }}</h6>
                                                     <div class="hm5-entry-meta">
                                                         <span class="fw-bold text-dark">#{{ total_f - loop.index0 }}</span>
-                                                        <span>•</span>
+                                                        <span>&bull;</span>
                                                         <span>{{ f.tanggal|date_dmy }}</span>
                                                         {% if f.penilai %}
-                                                            <span>•</span>
+                                                            <span>&bull;</span>
                                                             <span>{{ f.penilai }}</span>
                                                         {% endif %}
                                                     </div>
@@ -1308,10 +1324,11 @@
                                                 </span>
                                                 <a href="{{ url_for('guru.hapus_tahfidz', rec_id=f.id) }}"
                                                    class="hm5-trash-icon"
-                                                   data-confirm="Apakah Anda yakin ingin menghapus catatan setoran Tahfidz <strong>{{ materi_f }}</strong> ({{ f.tanggal|date_dmy }})?"
+                                                   data-confirm="Apakah Anda yakin ingin menghapus catatan setoran Tahfidz {{ materi_f }} ({{ f.tanggal|date_dmy }})?"
                                                    data-confirm-title="Hapus Setoran Tahfidz?"
                                                    data-confirm-ok="Ya, Hapus"
                                                    data-confirm-type="danger"
+                                                   aria-label="Hapus setoran Tahfidz {{ materi_f }}"
                                                    title="Hapus Setoran">
                                                     <i class="bi bi-trash3"></i>
                                                 </a>
@@ -1361,10 +1378,10 @@
                             </div>
 
                             <!-- TAB 3: KUMPULAN CATATAN & PARAF ORANG TUA -->
-                            <div class="tab-pane fade" id="tab-histori-ortu-{{ s.id }}">
+                            <div class="tab-pane fade" id="tab-histori-ortu-{{ s.id }}" role="tabpanel">
                                 {% if ns_ortu.count > 0 %}
                                 <div class="hm5-feed">
-                                    {% for t in s.tahsin|reverse %}
+                                    {% for t in (s.tahsin or [])|reverse %}
                                         {% if t.catatan_ortu or t.ceklist_ortu %}
                                         {% set materi_t = (t.halaman_akhir or '')|trim %}
                                         {% if materi_t.endswith(' Hal.') %}{% set materi_t = materi_t[:-5] %}{% endif %}
@@ -1378,7 +1395,7 @@
                                                         <h6 class="hm5-entry-title">{{ materi_t }}</h6>
                                                         <div class="hm5-entry-meta">
                                                             <span class="fw-bold text-primary">Tahsin</span>
-                                                            <span>•</span>
+                                                            <span>&bull;</span>
                                                             <span>{{ t.tanggal|date_dmy }}</span>
                                                         </div>
                                                     </div>
@@ -1394,7 +1411,7 @@
                                         {% endif %}
                                     {% endfor %}
 
-                                    {% for f in s.tahfidz|reverse %}
+                                    {% for f in (s.tahfidz or [])|reverse %}
                                         {% if f.catatan_ortu or f.ceklist_ortu %}
                                         {% set materi_f = (f.hafalan_terakhir or '')|trim %}
                                         {% if materi_f.endswith(' Ayat') %}{% set materi_f = materi_f[:-5] %}{% endif %}
@@ -1408,7 +1425,7 @@
                                                         <h6 class="hm5-entry-title">{{ materi_f }}</h6>
                                                         <div class="hm5-entry-meta">
                                                             <span class="fw-bold text-success">Tahfidz</span>
-                                                            <span>•</span>
+                                                            <span>&bull;</span>
                                                             <span>{{ f.tanggal|date_dmy }}</span>
                                                         </div>
                                                     </div>
@@ -1455,50 +1472,54 @@
 {% endfor %}
 
 <!-- MODAL TAMBAH MURID MANUAL -->
-<div class="modal fade" id="modalTambahSiswa" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="modalTambahSiswa" tabindex="-1" aria-labelledby="modalTambahSiswaTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg overflow-hidden" style="border-radius: 20px;">
-            <form action="/tambah_siswa" method="POST">
+            <form action="/tambah_siswa" method="POST" autocomplete="off">
+                {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% endif %}
+
                 <div class="modal-header modal-header-tahfidz text-white border-0 py-3 px-4">
                     <div class="d-flex align-items-center gap-3">
                         <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; background: rgba(255,255,255,0.16);">
                             <i class="bi bi-person-plus-fill fs-5"></i>
                         </div>
                         <div>
-                            <h5 class="modal-title fw-bold mb-0 fs-6">Tambah Murid Baru</h5>
+                            <h5 class="modal-title fw-bold mb-0 fs-6" id="modalTambahSiswaTitle">Tambah Murid Baru</h5>
                             <small class="text-white-50" style="font-size: 0.72rem;">Akun login wali murid akan otomatis dibuat</small>
                         </div>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="mb-3">
-                        <label class="form-label fw-bold small text-dark mb-1">Nama Lengkap Murid</label>
-                        <input type="text" name="nama" class="form-control rounded-3 bg-light border fw-medium" placeholder="Contoh: Muhammad Azzam" required>
+                        <label for="inputTambahNamaMurid" class="form-label fw-bold small text-dark mb-1">Nama Lengkap Murid</label>
+                        <input type="text" id="inputTambahNamaMurid" name="nama" class="form-control rounded-3 bg-light border fw-medium" placeholder="Contoh: Muhammad Azzam" required>
                     </div>
 
                     <div class="row g-3 mb-3">
                         <div class="col-6">
-                            <label class="form-label fw-bold small text-dark mb-1">NISN / Nomor Induk</label>
-                            <input type="text" name="nisn" class="form-control rounded-3 bg-light border" placeholder="Kosongkan jika auto-ID">
+                            <label for="inputTambahNisnMurid" class="form-label fw-bold small text-dark mb-1">NISN / Nomor Induk</label>
+                            <input type="text" id="inputTambahNisnMurid" name="nisn" class="form-control rounded-3 bg-light border" placeholder="Kosongkan jika auto-ID">
                         </div>
                         <div class="col-6">
-                            <label class="form-label fw-bold small text-dark mb-1">Kelas Binaan</label>
-                            {% if guru_classes|length > 1 %}
-                                <select name="kelas" class="form-select rounded-3 bg-light border fw-bold">
-                                    {% for c in guru_classes %}
+                            <label for="inputTambahKelasMurid" class="form-label fw-bold small text-dark mb-1">Kelas Binaan</label>
+                            {% if safe_guru_classes|length > 1 %}
+                                <select id="inputTambahKelasMurid" name="kelas" class="form-select rounded-3 bg-light border fw-bold">
+                                    {% for c in safe_guru_classes %}
                                         <option value="{{ c }}">Kelas {{ c }}</option>
                                     {% endfor %}
                                 </select>
                             {% else %}
-                                <input type="text" name="kelas" class="form-control rounded-3 bg-light border fw-bold" value="{{ guru_classes[0] if guru_classes else session.get('kelas', '1A') }}">
+                                <input type="text" id="inputTambahKelasMurid" name="kelas" class="form-control rounded-3 bg-light border fw-bold" value="{{ safe_guru_classes[0] if safe_guru_classes else session.get('kelas', '1A') }}" required>
                             {% endif %}
                         </div>
                     </div>
 
                     <div class="mb-1">
-                        <label class="form-label fw-bold small text-dark mb-1">Status Murid</label>
-                        <select name="status" class="form-select rounded-3 bg-light border fw-semibold">
+                        <label for="selectTambahStatusMurid" class="form-label fw-bold small text-dark mb-1">Status Murid</label>
+                        <select id="selectTambahStatusMurid" name="status" class="form-select rounded-3 bg-light border fw-semibold">
                             <option value="Aktif" selected>Aktif</option>
                             <option value="Tidak Aktif">Tidak Aktif</option>
                         </select>
@@ -1516,21 +1537,25 @@
 </div>
 
 <!-- MODAL IMPORT EXCEL MURID (.XLSX) -->
-<div class="modal fade" id="modalImportExcel" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="modalImportExcel" tabindex="-1" aria-labelledby="modalImportExcelTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg overflow-hidden" style="border-radius: 20px;">
             <form action="/import_excel" method="POST" enctype="multipart/form-data">
+                {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% endif %}
+
                 <div class="modal-header modal-header-tahfidz text-white border-0 py-3 px-4">
                     <div class="d-flex align-items-center gap-3">
                         <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 38px; height: 38px; background: rgba(255,255,255,0.16);">
                             <i class="bi bi-file-earmark-excel-fill fs-5"></i>
                         </div>
                         <div>
-                            <h5 class="modal-title fw-bold mb-0 fs-6">Import Data Murid dari Excel</h5>
+                            <h5 class="modal-title fw-bold mb-0 fs-6" id="modalImportExcelTitle">Import Data Murid dari Excel</h5>
                             <small class="text-white-50" style="font-size: 0.72rem;">Unggah spreadsheet template resmi SDIT Bina Mulia</small>
                         </div>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
                 <div class="modal-body p-4">
                     <div class="d-flex justify-content-between align-items-center gap-3 mb-3 p-3 bg-light rounded-4 border">
@@ -1544,8 +1569,8 @@
                     </div>
 
                     <div class="mb-1">
-                        <label class="form-label fw-bold small text-dark mb-1">Pilih File Spreadsheet (.xlsx / .xls)</label>
-                        <input type="file" name="file_excel" class="form-control bg-light rounded-3 border" accept=".xlsx, .xls" required>
+                        <label for="inputFileExcelMurid" class="form-label fw-bold small text-dark mb-1">Pilih File Spreadsheet (.xlsx / .xls)</label>
+                        <input type="file" id="inputFileExcelMurid" name="file_excel" class="form-control bg-light rounded-3 border" accept=".xlsx, .xls" required>
                     </div>
                 </div>
                 <div class="modal-footer border-0 px-4 pb-4 pt-0 gap-2">
@@ -1560,19 +1585,23 @@
 </div>
 
 <!-- MODAL HAPUS SEMUA MURID (PORTAL GURU) -->
-<div class="modal fade" id="modalHapusSemuaSiswaGuru" tabindex="-1" aria-hidden="true">
+<div class="modal fade" id="modalHapusSemuaSiswaGuru" tabindex="-1" aria-labelledby="modalHapusSemuaSiswaGuruTitle" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 22px; overflow: hidden;">
             <form action="{{ url_for('guru.hapus_semua_siswa') }}" method="POST" onsubmit="return syncKonfirmasiHapusGuru(this)">
+                {% if csrf_token is defined %}
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                {% endif %}
+
                 <div class="modal-header bg-danger text-white border-0 py-3 px-4">
                     <div class="d-flex align-items-center gap-3">
                         <i class="bi bi-exclamation-triangle-fill fs-4"></i>
                         <div>
-                            <h5 class="modal-title fw-bold mb-0 fs-6">Hapus Massal Data Murid</h5>
+                            <h5 class="modal-title fw-bold mb-0 fs-6" id="modalHapusSemuaSiswaGuruTitle">Hapus Massal Data Murid</h5>
                             <small class="text-white-50" style="font-size: 0.72rem;">Menghapus murid, akun wali, &amp; riwayat Tahsin/Tahfidz</small>
                         </div>
                     </div>
-                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Tutup"></button>
                 </div>
 
                 <div class="modal-body p-4">
@@ -1583,12 +1612,12 @@
                         </div>
                     </div>
 
-                    {% if all_classes|length > 1 %}
+                    {% if safe_all_classes|length > 1 %}
                     <div class="mb-3">
                         <label for="selectKelasHapusGuru" class="form-label fw-bold small text-dark">Target Kelas Binaan</label>
                         <select name="kelas_target" id="selectKelasHapusGuru" class="form-select rounded-3 bg-light border fw-bold">
-                            <option value="ALL">Semua Kelas Binaan ({{ all_classes|join(', ') }})</option>
-                            {% for c in all_classes %}
+                            <option value="ALL">Semua Kelas Binaan ({{ safe_all_classes|join(', ') }})</option>
+                            {% for c in safe_all_classes %}
                                 <option value="{{ c }}">Hanya Kelas {{ c }}</option>
                             {% endfor %}
                         </select>
@@ -1620,12 +1649,17 @@
 </div>
 
 <script>
-// Kunci sentuhan scroll di luar area daftar riwayat pada perangkat layar sentuh
-document.addEventListener('touchmove', function (e) {
-    const activeModal = e.target.closest('.modal-histori-v2.show');
-    if (!activeModal) return;
-    if (!e.target.closest('.hm5-scroll-area')) {
-        e.preventDefault();
-    }
-}, { passive: false });
+'use strict';
+
+if (!window.__hm5TouchGuardAttached) {
+    window.__hm5TouchGuardAttached = true;
+    // Kunci sentuhan scroll di luar area daftar riwayat pada perangkat layar sentuh
+    document.addEventListener('touchmove', function (e) {
+        const activeModal = e.target.closest('.modal-histori-v2.show');
+        if (!activeModal) return;
+        if (!e.target.closest('.hm5-scroll-area')) {
+            e.preventDefault();
+        }
+    }, { passive: false });
+}
 </script>

@@ -1,44 +1,70 @@
-document.addEventListener("DOMContentLoaded", function () {
+'use strict';
+
+const DAYS_ID = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
+const SHORT_DAYS_ID = ['Aha', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+const MONTHS_ID = [
+    'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+    'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+];
+const SHORT_MONTHS_ID = [
+    'Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun',
+    'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'
+];
+
+const WEATHER_CACHE_KEY = 'sima_weather_sawangan_v1';
+const WEATHER_CACHE_TTL_MS = 10 * 60 * 1000; // 10 menit
+
+let activeCalendarDateKey = '';
+
+document.addEventListener('DOMContentLoaded', function () {
     updateLiveClock();
     setInterval(updateLiveClock, 1000);
-    fetchWeatherSawangan();
     generateInteractiveCalendar();
+    fetchWeatherSawangan();
 });
+
+function setElementText(id, text) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
+}
+
+function setElementHtml(id, html) {
+    const el = document.getElementById(id);
+    if (el) el.innerHTML = html;
+}
 
 function updateLiveClock() {
     const now = new Date();
-    const days = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-    const shortDays = ['Aha', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
-    const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-    const shortMonths = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Ags', 'Sep', 'Okt', 'Nov', 'Des'];
+    const year = now.getFullYear();
+    const month = now.getMonth();
+    const date = now.getDate();
+    const day = now.getDay();
 
     const hours = String(now.getHours()).padStart(2, '0');
     const mins = String(now.getMinutes()).padStart(2, '0');
     const secs = String(now.getSeconds()).padStart(2, '0');
+    const timeLabel = `${hours}:${mins}:${secs} WIB`;
 
     // Desktop Navbar
-    const clockEl = document.getElementById('liveClock');
-    if (clockEl) {
-        clockEl.textContent = `${days[now.getDay()]}, ${now.getDate()} ${months[now.getMonth()]} ${now.getFullYear()} • ${hours}:${mins}:${secs} WIB`;
-    }
+    setElementText('liveClock', `${DAYS_ID[day]}, ${date} ${MONTHS_ID[month]} ${year} • ${timeLabel}`);
 
     // Mobile 2-Baris (Anti Terpotong)
     const mobileTimeEl = document.getElementById('liveClockMobileTime');
     const mobileDateEl = document.getElementById('liveClockMobileDate');
     if (mobileTimeEl && mobileDateEl) {
-        mobileTimeEl.textContent = `${hours}:${mins}:${secs} WIB`;
-        mobileDateEl.textContent = `${shortDays[now.getDay()]}, ${now.getDate()} ${shortMonths[now.getMonth()]} ${now.getFullYear()}`;
+        mobileTimeEl.textContent = timeLabel;
+        mobileDateEl.textContent = `${SHORT_DAYS_ID[day]}, ${date} ${SHORT_MONTHS_ID[month]} ${year}`;
     } else {
-        const clockElMobile = document.getElementById('liveClockMobile');
-        if (clockElMobile) {
-            clockElMobile.textContent = `${hours}:${mins}:${secs} WIB`;
-        }
+        setElementText('liveClockMobile', timeLabel);
     }
 
     // Modal Kalender
-    const calClock = document.getElementById('calendarLiveClock');
-    if (calClock) {
-        calClock.textContent = `${hours}:${mins}:${secs} WIB`;
+    setElementText('calendarLiveClock', timeLabel);
+
+    // Perbarui kalender otomatis jika tanggal berganti melewati pukul 00:00
+    const currentDateKey = `${year}-${month}-${date}`;
+    if (activeCalendarDateKey && activeCalendarDateKey !== currentDateKey) {
+        generateInteractiveCalendar();
     }
 }
 
@@ -48,77 +74,89 @@ function generateInteractiveCalendar() {
     const month = now.getMonth();
     const todayDate = now.getDate();
 
-    const days = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];
-    const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    activeCalendarDateKey = `${year}-${month}-${todayDate}`;
 
-    const monthTitle = document.getElementById('calendarMonthTitle');
-    const todayHeader = document.getElementById('calendarTodayHeader');
+    setElementText('calendarMonthTitle', `Kalender ${MONTHS_ID[month]} ${year}`);
+    setElementText('calendarTodayHeader', `${DAYS_ID[now.getDay()]}, ${todayDate} ${MONTHS_ID[month]} ${year}`);
+
     const daysGrid = document.getElementById('calendarDaysGrid');
-
-    if (monthTitle) monthTitle.textContent = `Kalender ${months[month]} ${year}`;
-    if (todayHeader) todayHeader.textContent = `${days[now.getDay()]}, ${todayDate} ${months[month]} ${year}`;
-
     if (!daysGrid) return;
-    daysGrid.innerHTML = '';
 
     const firstDay = new Date(year, month, 1).getDay();
     const totalDays = new Date(year, month + 1, 0).getDate();
+    const fragment = document.createDocumentFragment();
 
     for (let i = 0; i < firstDay; i++) {
         const emptyCell = document.createElement('div');
         emptyCell.className = 'calendar-cell bg-transparent border-0';
-        daysGrid.appendChild(emptyCell);
+        fragment.appendChild(emptyCell);
     }
 
     for (let d = 1; d <= totalDays; d++) {
         const cell = document.createElement('div');
-        cell.className = `calendar-cell ${d === todayDate ? 'today' : ''}`;
+        cell.className = d === todayDate ? 'calendar-cell today' : 'calendar-cell';
         cell.textContent = d;
-        daysGrid.appendChild(cell);
+        fragment.appendChild(cell);
     }
+
+    daysGrid.innerHTML = '';
+    daysGrid.appendChild(fragment);
 }
 
 function getWeatherDetails(code, isNight) {
-    let desc = isNight ? "Cerah (Malam)" : "Cerah Terik";
-    let iconClass = isNight ? "bi-moon-stars-fill text-warning w-icon-cloud" : "bi-sun-fill text-warning w-icon-sun";
-    let modalIconClass = isNight ? "bi-moon-stars-fill text-warning" : "bi-sun-fill text-warning";
-    let sceneType = isNight ? "clear-night" : "sunny-day";
-    let isStorm = false;
-
-    if (code === 0) {
-        desc = isNight ? "Cerah (Malam)" : "Cerah Terik";
-        iconClass = isNight ? "bi-moon-stars-fill text-warning w-icon-cloud" : "bi-sun-fill text-warning w-icon-sun";
-        modalIconClass = isNight ? "bi-moon-stars-fill text-warning" : "bi-sun-fill text-warning";
-        sceneType = isNight ? "clear-night" : "sunny-day";
-    } else if (code >= 1 && code <= 3) {
-        desc = code === 1 ? "Cerah Berawan" : "Berawan";
-        iconClass = isNight ? "bi-cloud-moon-fill text-info w-icon-cloud" : "bi-cloud-sun-fill text-warning w-icon-cloud";
-        modalIconClass = isNight ? "bi-cloud-moon-fill text-info" : "bi-cloud-sun-fill text-info";
-        sceneType = isNight ? "cloudy-night" : "cloudy-day";
-    } else if (code >= 45 && code <= 48) {
-        desc = "Berkabut";
-        iconClass = "bi-cloud-haze2-fill text-light w-icon-cloud";
-        modalIconClass = "bi-cloud-haze2-fill text-secondary";
-        sceneType = isNight ? "cloudy-night" : "cloudy-day";
-    } else if (code >= 51 && code <= 67) {
-        desc = "Hujan Ringan";
-        iconClass = "bi-cloud-drizzle-fill text-info w-icon-rain";
-        modalIconClass = "bi-cloud-drizzle-fill text-primary";
-        sceneType = isNight ? "rain-night" : "rain-day";
-    } else if (code >= 71 && code <= 77) {
-        desc = "Hujan Sedang";
-        iconClass = "bi-cloud-rain-fill text-info w-icon-rain";
-        modalIconClass = "bi-cloud-rain-fill text-primary";
-        sceneType = isNight ? "rain-night" : "rain-day";
-    } else if (code >= 80 && code <= 99) {
-        desc = "Hujan Badai";
-        iconClass = "bi-cloud-lightning-rain-fill text-warning w-icon-rain";
-        modalIconClass = "bi-cloud-lightning-rain-fill text-danger";
-        sceneType = isNight ? "rain-night" : "rain-day";
-        isStorm = true;
+    if (code >= 1 && code <= 3) {
+        return {
+            desc: code === 1 ? 'Cerah Berawan' : 'Berawan',
+            iconClass: isNight ? 'bi-cloud-moon-fill text-info w-icon-cloud' : 'bi-cloud-sun-fill text-warning w-icon-cloud',
+            modalIconClass: isNight ? 'bi-cloud-moon-fill text-info' : 'bi-cloud-sun-fill text-info',
+            sceneType: isNight ? 'cloudy-night' : 'cloudy-day',
+            isStorm: false
+        };
+    }
+    if (code >= 45 && code <= 48) {
+        return {
+            desc: 'Berkabut',
+            iconClass: 'bi-cloud-haze2-fill text-light w-icon-cloud',
+            modalIconClass: 'bi-cloud-haze2-fill text-secondary',
+            sceneType: isNight ? 'cloudy-night' : 'cloudy-day',
+            isStorm: false
+        };
+    }
+    if (code >= 51 && code <= 67) {
+        return {
+            desc: 'Hujan Ringan',
+            iconClass: 'bi-cloud-drizzle-fill text-info w-icon-rain',
+            modalIconClass: 'bi-cloud-drizzle-fill text-primary',
+            sceneType: isNight ? 'rain-night' : 'rain-day',
+            isStorm: false
+        };
+    }
+    if (code >= 71 && code <= 77) {
+        return {
+            desc: 'Hujan Sedang',
+            iconClass: 'bi-cloud-rain-fill text-info w-icon-rain',
+            modalIconClass: 'bi-cloud-rain-fill text-primary',
+            sceneType: isNight ? 'rain-night' : 'rain-day',
+            isStorm: false
+        };
+    }
+    if (code >= 80 && code <= 99) {
+        return {
+            desc: 'Hujan Badai',
+            iconClass: 'bi-cloud-lightning-rain-fill text-warning w-icon-rain',
+            modalIconClass: 'bi-cloud-lightning-rain-fill text-danger',
+            sceneType: isNight ? 'rain-night' : 'rain-day',
+            isStorm: true
+        };
     }
 
-    return { desc, iconClass, modalIconClass, sceneType, isStorm };
+    return {
+        desc: isNight ? 'Cerah (Malam)' : 'Cerah Terik',
+        iconClass: isNight ? 'bi-moon-stars-fill text-warning w-icon-cloud' : 'bi-sun-fill text-warning w-icon-sun',
+        modalIconClass: isNight ? 'bi-moon-stars-fill text-warning' : 'bi-sun-fill text-warning',
+        sceneType: isNight ? 'clear-night' : 'sunny-day',
+        isStorm: false
+    };
 }
 
 function getSchoolWeatherAdvisory(code, temp, rainProb, uvVal, isNight) {
@@ -230,6 +268,17 @@ function createSceneMarkup(sceneType, isStorm, isMini) {
     return html;
 }
 
+function applyWeatherThemeClass(el, baseClass, themeClass) {
+    if (!el) return;
+    Array.from(el.classList).forEach(cls => {
+        if (cls.startsWith('weather-theme-')) {
+            el.classList.remove(cls);
+        }
+    });
+    if (baseClass) el.classList.add(baseClass);
+    el.classList.add(themeClass);
+}
+
 function renderWeatherScene(sceneType, isStorm) {
     const themeClass = `weather-theme-${sceneType}`;
 
@@ -237,7 +286,7 @@ function renderWeatherScene(sceneType, isStorm) {
     const heroBg = document.getElementById('weatherHeroBg');
     const skyScene = document.getElementById('weatherSkyScene');
     if (heroBg && skyScene) {
-        heroBg.className = `weather-hero-card ${themeClass} p-3 p-sm-4 rounded-4 mb-4 position-relative overflow-hidden text-white`;
+        applyWeatherThemeClass(heroBg, 'weather-hero-card', themeClass);
         skyScene.innerHTML = createSceneMarkup(sceneType, isStorm, false);
     }
 
@@ -245,7 +294,7 @@ function renderWeatherScene(sceneType, isStorm) {
     const desktopChip = document.getElementById('desktopWeatherChip');
     const desktopSky = document.getElementById('desktopWeatherSky');
     if (desktopChip && desktopSky) {
-        desktopChip.className = `widget-chip weather-animated-chip ${themeClass} d-flex align-items-center gap-2`;
+        applyWeatherThemeClass(desktopChip, 'weather-animated-chip', themeClass);
         desktopSky.innerHTML = createSceneMarkup(sceneType, isStorm, true);
     }
 
@@ -253,15 +302,125 @@ function renderWeatherScene(sceneType, isStorm) {
     const mobileChip = document.getElementById('mobileWeatherChip');
     const mobileSky = document.getElementById('mobileWeatherSky');
     if (mobileChip && mobileSky) {
-        mobileChip.className = `widget-mobile-card weather-animated-chip ${themeClass}`;
+        applyWeatherThemeClass(mobileChip, 'weather-animated-chip', themeClass);
         mobileSky.innerHTML = createSceneMarkup(sceneType, isStorm, true);
     }
 }
 
+function getCachedWeather() {
+    try {
+        const raw = sessionStorage.getItem(WEATHER_CACHE_KEY);
+        if (!raw) return null;
+        const parsed = JSON.parse(raw);
+        if (!parsed || !parsed.data || (Date.now() - parsed.timestamp) > WEATHER_CACHE_TTL_MS) {
+            return null;
+        }
+        return parsed.data;
+    } catch (_) {
+        return null;
+    }
+}
+
+function setCachedWeather(data) {
+    try {
+        sessionStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify({
+            timestamp: Date.now(),
+            data: data
+        }));
+    } catch (_) {
+        // Abaikan jika sessionStorage tidak tersedia
+    }
+}
+
+function applyWeatherData(data) {
+    if (!data || !data.current) return;
+
+    const cur = data.current;
+    const temp = Math.round(cur.temperature_2m);
+    const feelsLike = Math.round(cur.apparent_temperature);
+    const humidity = cur.relative_humidity_2m;
+    const windSpeed = Math.round(cur.wind_speed_10m);
+    const precipMm = cur.precipitation ?? 0;
+    const cloudCover = cur.cloud_cover ?? 0;
+    const isNight = (cur.is_day === 0);
+    const weatherInfo = getWeatherDetails(cur.weather_code, isNight);
+
+    const now = new Date();
+    const currentISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}T${String(now.getHours()).padStart(2, '0')}:00`;
+
+    let targetIdx = 0;
+    if (data.hourly && Array.isArray(data.hourly.time) && data.hourly.time.length > 0) {
+        const foundIdx = data.hourly.time.findIndex(t => t.startsWith(currentISO));
+        targetIdx = foundIdx !== -1 ? foundIdx : Math.min(now.getHours(), data.hourly.time.length - 1);
+    }
+
+    const rainProb = (data.hourly && data.hourly.precipitation_probability)
+        ? (data.hourly.precipitation_probability[targetIdx] || 0)
+        : 0;
+    const uvVal = (data.hourly && data.hourly.uv_index)
+        ? Math.round(data.hourly.uv_index[targetIdx] || 0)
+        : 0;
+
+    // Desktop & Mobile Chip
+    setElementText('weatherTemp', `${temp}°C`);
+    setElementText('weatherDesc', weatherInfo.desc);
+    setElementHtml('weatherIcon', `<i class="bi ${weatherInfo.iconClass}"></i>`);
+
+    setElementText('weatherTempMobile', `${temp}°C`);
+    setElementText('weatherDescMobile', weatherInfo.desc);
+    setElementHtml('weatherIconMobile', `<i class="bi ${weatherInfo.iconClass}"></i>`);
+
+    // Modal Hero
+    setElementText('modalCurrentTemp', `${temp}°C`);
+    setElementText('modalCurrentDesc', weatherInfo.desc);
+    setElementHtml(
+        'modalDayNightBadge',
+        isNight
+            ? `<i class="bi bi-moon-stars-fill text-warning"></i> Suasana Malam Hari`
+            : `<i class="bi bi-sun-fill text-warning"></i> Suasana Siang Hari`
+    );
+
+    renderWeatherScene(weatherInfo.sceneType, weatherInfo.isStorm);
+
+    setElementHtml('modalFeelsLike', `<i class="bi bi-thermometer-half me-1 text-warning"></i>Terasa ${feelsLike}°C • Awan ${cloudCover}%`);
+    setElementText('metricHumidity', `${humidity}%`);
+    setElementText('metricWind', `${windSpeed} km/j`);
+    setElementText('metricRainProb', `${rainProb}% (${precipMm} mm)`);
+
+    let uvStatus = 'Rendah';
+    if (uvVal >= 3 && uvVal <= 5) uvStatus = 'Sedang';
+    else if (uvVal >= 6 && uvVal <= 7) uvStatus = 'Tinggi';
+    else if (uvVal >= 8) uvStatus = 'Sangat Tinggi';
+    setElementText('metricUV', isNight ? '0 (Malam)' : `${uvVal} (${uvStatus})`);
+
+    if (data.daily && data.daily.temperature_2m_min && data.daily.temperature_2m_max) {
+        const tMin = Math.round(data.daily.temperature_2m_min[0]);
+        const tMax = Math.round(data.daily.temperature_2m_max[0]);
+        setElementText('modalTempRange', `${tMin}°C – ${tMax}°C`);
+    }
+
+    // Rekomendasi Sekolah & Penjemputan
+    const advisory = getSchoolWeatherAdvisory(cur.weather_code, temp, rainProb, uvVal, isNight);
+    setElementHtml('modalWeatherAdvisory', `<i class="bi ${advisory.icon} flex-shrink-0"></i><span>${advisory.text}</span>`);
+
+    renderHourlyDailySlots(data, now.getHours());
+}
+
 function fetchWeatherSawangan() {
+    const hasWeatherWidget = document.getElementById('desktopWeatherChip') ||
+        document.getElementById('mobileWeatherChip') ||
+        document.getElementById('weatherHeroBg');
+    if (!hasWeatherWidget) return;
+
     const nowHour = new Date().getHours();
     const initialNight = (nowHour >= 18 || nowHour < 6);
     renderWeatherScene(initialNight ? 'clear-night' : 'sunny-day', false);
+
+    const cachedData = getCachedWeather();
+    if (cachedData) {
+        applyWeatherData(cachedData);
+        return;
+    }
 
     // Koordinat Presisi Kel. Pasir Putih, Kec. Sawangan, Kota Depok
     const url = 'https://api.open-meteo.com/v1/forecast?latitude=-6.4258&longitude=106.7842&current=temperature_2m,relative_humidity_2m,apparent_temperature,is_day,weather_code,wind_speed_10m,precipitation,cloud_cover&hourly=temperature_2m,relative_humidity_2m,weather_code,precipitation_probability,wind_speed_10m,uv_index,is_day&daily=temperature_2m_max,temperature_2m_min&timezone=Asia%2FJakarta&forecast_days=2';
@@ -271,102 +430,45 @@ function fetchWeatherSawangan() {
 
     fetch(url, { signal: controller.signal })
         .then(response => {
-            clearTimeout(timeoutId);
-            if (!response.ok) throw new Error("API Response Error: " + response.status);
+            if (!response.ok) throw new Error('API Response Error: ' + response.status);
             return response.json();
         })
         .then(data => {
             if (!data || !data.current) return;
-
-            const cur = data.current;
-            const temp = Math.round(cur.temperature_2m);
-            const feelsLike = Math.round(cur.apparent_temperature);
-            const humidity = cur.relative_humidity_2m;
-            const windSpeed = Math.round(cur.wind_speed_10m);
-            const precipMm = cur.precipitation ?? 0;
-            const cloudCover = cur.cloud_cover ?? 0;
-            const isNight = (cur.is_day === 0);
-            const weatherInfo = getWeatherDetails(cur.weather_code, isNight);
-
-            const now = new Date();
-            const currentISO = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}T${String(now.getHours()).padStart(2, '0')}:00`;
-
-            let targetIdx = 0;
-            if (data.hourly && data.hourly.time) {
-                const foundIdx = data.hourly.time.findIndex(t => t.startsWith(currentISO));
-                targetIdx = foundIdx !== -1 ? foundIdx : now.getHours();
-            }
-
-            const rainProb = (data.hourly && data.hourly.precipitation_probability) ? (data.hourly.precipitation_probability[targetIdx] || 0) : 0;
-            const uvVal = (data.hourly && data.hourly.uv_index) ? Math.round(data.hourly.uv_index[targetIdx] || 0) : 0;
-
-            const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-            const setHtml = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
-
-            // Desktop & Mobile Chip
-            setTxt('weatherTemp', `${temp}°C`);
-            setTxt('weatherDesc', weatherInfo.desc);
-            setHtml('weatherIcon', `<i class="bi ${weatherInfo.iconClass}"></i>`);
-
-            setTxt('weatherTempMobile', `${temp}°C`);
-            setTxt('weatherDescMobile', weatherInfo.desc);
-            setHtml('weatherIconMobile', `<i class="bi ${weatherInfo.iconClass}"></i>`);
-
-            // Modal Hero
-            setTxt('modalCurrentTemp', `${temp}°C`);
-            setTxt('modalCurrentDesc', weatherInfo.desc);
-
-            if (isNight) {
-                setHtml('modalDayNightBadge', `<i class="bi bi-moon-stars-fill text-warning"></i> Suasana Malam Hari`);
-            } else {
-                setHtml('modalDayNightBadge', `<i class="bi bi-sun-fill text-warning"></i> Suasana Siang Hari`);
-            }
-
-            renderWeatherScene(weatherInfo.sceneType, weatherInfo.isStorm);
-
-            setHtml('modalFeelsLike', `<i class="bi bi-thermometer-half me-1 text-warning"></i>Terasa ${feelsLike}°C • Awan ${cloudCover}%`);
-            setTxt('metricHumidity', `${humidity}%`);
-            setTxt('metricWind', `${windSpeed} km/j`);
-            setTxt('metricRainProb', `${rainProb}% (${precipMm} mm)`);
-
-            let uvStatus = "Rendah";
-            if (uvVal >= 3 && uvVal <= 5) uvStatus = "Sedang";
-            else if (uvVal >= 6 && uvVal <= 7) uvStatus = "Tinggi";
-            else if (uvVal >= 8) uvStatus = "Sangat Tinggi";
-            setTxt('metricUV', isNight ? `0 (Malam)` : `${uvVal} (${uvStatus})`);
-
-            if (data.daily && data.daily.temperature_2m_min && data.daily.temperature_2m_max) {
-                const tMin = Math.round(data.daily.temperature_2m_min[0]);
-                const tMax = Math.round(data.daily.temperature_2m_max[0]);
-                setTxt('modalTempRange', `${tMin}°C – ${tMax}°C`);
-            }
-
-            // Rekomendasi Sekolah & Penjemputan
-            const advisory = getSchoolWeatherAdvisory(cur.weather_code, temp, rainProb, uvVal, isNight);
-            setHtml('modalWeatherAdvisory', `<i class="bi ${advisory.icon} flex-shrink-0"></i><span>${advisory.text}</span>`);
-
-            renderHourlyDailySlots(data, now.getHours());
+            setCachedWeather(data);
+            applyWeatherData(data);
         })
         .catch(() => {
-            clearTimeout(timeoutId);
             const h = new Date().getHours();
             const isNightFallback = (h >= 18 || h < 6);
-            renderWeatherScene(isNightFallback ? 'clear-night' : 'sunny-day', false);
+            const fallbackInfo = getWeatherDetails(isNightFallback ? 0 : 1, isNightFallback);
 
-            const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
-            setTxt('weatherTemp', '29°C');
-            setTxt('weatherDesc', isNightFallback ? 'Cerah (Malam)' : 'Cerah Berawan');
-            setTxt('weatherTempMobile', '29°C');
-            setTxt('weatherDescMobile', isNightFallback ? 'Cerah (Malam)' : 'Cerah Berawan');
+            renderWeatherScene(fallbackInfo.sceneType, false);
 
-            const container3h = document.getElementById('weather3hContainer');
-            if (container3h) {
-                container3h.innerHTML = `
-                    <div class="col-12 text-center py-3 text-muted small">
-                        <i class="bi bi-wifi-off me-1"></i> Tidak dapat memuat prakiraan per jam saat offline.
-                    </div>
-                `;
-            }
+            setElementText('weatherTemp', '29°C');
+            setElementText('weatherDesc', fallbackInfo.desc);
+            setElementHtml('weatherIcon', `<i class="bi ${fallbackInfo.iconClass}"></i>`);
+
+            setElementText('weatherTempMobile', '29°C');
+            setElementText('weatherDescMobile', fallbackInfo.desc);
+            setElementHtml('weatherIconMobile', `<i class="bi ${fallbackInfo.iconClass}"></i>`);
+
+            setElementText('modalCurrentTemp', '29°C');
+            setElementText('modalCurrentDesc', fallbackInfo.desc);
+            setElementHtml(
+                'modalWeatherAdvisory',
+                '<i class="bi bi-wifi-off text-warning flex-shrink-0"></i><span>Menampilkan perkiraan default karena koneksi ke layanan cuaca sedang terputus.</span>'
+            );
+
+            setElementHtml(
+                'weather3hContainer',
+                `<div class="col-12 text-center py-3 text-muted small">
+                    <i class="bi bi-wifi-off me-1"></i> Tidak dapat memuat prakiraan per jam saat offline.
+                </div>`
+            );
+        })
+        .finally(() => {
+            clearTimeout(timeoutId);
         });
 }
 

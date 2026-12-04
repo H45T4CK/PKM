@@ -12,7 +12,7 @@
 
     <style>
         body {
-            font-family: 'Plus Jakarta Sans', sans-serif;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
             background: linear-gradient(135deg, #064e3b 0%, #059669 50%, #0f172a 100%);
             min-height: 100vh;
             display: flex;
@@ -22,14 +22,15 @@
         }
 
         .login-card {
-            background: rgba(255, 255, 255, 0.95);
+            background: rgba(255, 255, 255, 0.96);
             backdrop-filter: blur(16px);
-            border: 1px solid rgba(255, 255, 255, 0.3);
+            -webkit-backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.35);
             border-radius: 24px;
             box-shadow: 0 20px 50px rgba(0, 0, 0, 0.25);
             width: 100%;
             max-width: 420px;
-            padding: 40px 32px;
+            padding: 38px 32px;
         }
 
         .btn-success-custom {
@@ -39,14 +40,23 @@
             padding: 12px;
             font-weight: 700;
             color: #ffffff;
-            transition: all 0.25s ease;
+            transition: transform 0.2s ease, box-shadow 0.2s ease, opacity 0.2s ease;
             box-shadow: 0 4px 14px rgba(5, 150, 105, 0.3);
         }
 
-        .btn-success-custom:hover {
+        .btn-success-custom:hover:not(:disabled) {
             transform: translateY(-2px);
             box-shadow: 0 8px 20px rgba(5, 150, 105, 0.4);
             color: #ffffff;
+        }
+
+        .btn-success-custom:active:not(:disabled) {
+            transform: translateY(0);
+        }
+
+        .btn-success-custom:disabled {
+            opacity: 0.75;
+            cursor: not-allowed;
         }
 
         .form-control-custom {
@@ -55,7 +65,7 @@
             background-color: #f8fafc;
             border: 1px solid #e2e8f0;
             font-size: 0.95rem;
-            transition: all 0.2s ease;
+            transition: background-color 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
         .form-control-custom:focus {
@@ -71,7 +81,7 @@
             background: none;
             border: none;
             color: #94a3b8;
-            font-size: 1.15rem;
+            font-size: 1.1rem;
             line-height: 1;
             padding: 4px 8px;
             cursor: pointer;
@@ -79,6 +89,7 @@
             transition: color 0.15s ease;
             display: none;
         }
+
         .clear-btn:hover {
             color: #ef4444;
         }
@@ -95,7 +106,7 @@
         .modal-forgot-content {
             background: #131c31;
             color: #f8fafc;
-            border: 1px solid rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.1);
             border-radius: 24px;
             box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.6);
         }
@@ -120,6 +131,7 @@
             font-size: 0.82rem;
             color: #a7f3d0;
             text-align: left;
+            line-height: 1.5;
         }
 
         .input-dark-custom {
@@ -129,7 +141,7 @@
             border-radius: 12px;
             padding: 10px 14px;
             font-size: 0.9rem;
-            transition: all 0.2s ease;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease;
         }
 
         .input-dark-custom::placeholder {
@@ -143,7 +155,6 @@
             box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
         }
 
-        /* State Error Wajib Isi */
         .input-dark-custom.is-invalid-dark {
             border-color: #f43f5e !important;
             box-shadow: 0 0 0 3px rgba(244, 63, 94, 0.22) !important;
@@ -166,8 +177,8 @@
             border-radius: 999px;
             padding: 10px 20px;
             font-weight: 600;
-            font-size: 0.9rem;
-            transition: all 0.2s ease;
+            font-size: 0.88rem;
+            transition: background-color 0.2s ease, color 0.2s ease;
         }
 
         .btn-modal-close:hover {
@@ -182,15 +193,21 @@
             border-radius: 999px;
             padding: 10px 22px;
             font-weight: 600;
-            font-size: 0.9rem;
+            font-size: 0.88rem;
             box-shadow: 0 4px 14px rgba(16, 185, 129, 0.35);
-            transition: all 0.2s ease;
+            transition: background-color 0.2s ease, transform 0.2s ease;
         }
 
         .btn-modal-wa:hover {
             background-color: #059669;
             color: #ffffff;
             transform: translateY(-1px);
+        }
+
+        @media (max-width: 420px) {
+            .login-card {
+                padding: 30px 22px;
+            }
         }
     </style>
 </head>
@@ -199,23 +216,46 @@
     <!-- Global Glassmorphic Toast & Confirm System -->
     {% include 'components/alerts.html' ignore missing %}
 
-    <div class="login-card text-center">
+    <main class="login-card text-center">
         <!-- Logo SDIT -->
         <div class="mb-3">
-            <img src="{{ url_for('static', filename='img/logo-sdit.png') }}" alt="Logo SDIT" height="70" class="p-2 bg-white rounded-4 shadow-sm" onerror="this.src='https://placehold.co/80x80/059669/ffffff?text=SDIT'">
+            <img
+                src="{{ url_for('static', filename='img/logo-sdit.png') }}"
+                alt="Logo SDIT Bina Mulia"
+                width="70"
+                height="70"
+                class="p-2 bg-white rounded-4 shadow-sm object-fit-contain"
+                onerror="this.onerror=null;this.src='https://placehold.co/80x80/059669/ffffff?text=SDIT';">
         </div>
 
-        <h4 class="fw-bold text-dark mb-1">SDIT BINA MULIA</h4>
-        <p class="text-muted small mb-4">Sistem Monitoring Qur'an & Rapor Digital</p>
+        <h1 class="h4 fw-bold text-dark mb-1">SDIT BINA MULIA</h1>
+        <p class="text-muted small mb-4">Sistem Monitoring Qur'an &amp; Rapor Digital</p>
 
         <!-- Form Login -->
-        <form method="POST" action="/login" class="text-start" autocomplete="off">
+        <form id="loginForm" method="POST" action="/login" class="text-start">
+            {% if csrf_token is defined %}
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            {% endif %}
+
             <div class="mb-3">
-                <label class="form-label fw-semibold small text-secondary">Username</label>
+                <label for="inputUsername" class="form-label fw-semibold small text-secondary">Username</label>
                 <div class="position-relative">
-                    <input type="text" id="inputUsername" name="username" class="form-control form-control-custom pe-5" placeholder="Masukkan username" required autofocus>
-                    <!-- Tombol Hapus Semua (×) -->
-                    <button type="button" id="clearUsernameBtn" class="clear-btn end-0 me-2" title="Hapus semua teks" onclick="clearField('inputUsername', 'clearUsernameBtn')">
+                    <input
+                        type="text"
+                        id="inputUsername"
+                        name="username"
+                        class="form-control form-control-custom pe-5"
+                        placeholder="Masukkan username"
+                        autocomplete="username"
+                        required
+                        autofocus>
+                    <button
+                        type="button"
+                        id="clearUsernameBtn"
+                        class="clear-btn end-0 me-2"
+                        aria-label="Hapus username"
+                        title="Hapus semua teks"
+                        onclick="clearField('inputUsername', 'clearUsernameBtn')">
                         <i class="bi bi-x-circle-fill"></i>
                     </button>
                 </div>
@@ -223,34 +263,56 @@
 
             <div class="mb-4">
                 <div class="d-flex justify-content-between align-items-center mb-1">
-                    <label class="form-label fw-semibold small text-secondary mb-0">Password</label>
-                    <a href="#" onclick="showLupaPasswordInfo(event)" class="small text-decoration-none text-success fw-semibold">Lupa Password?</a>
+                    <label for="inputPassword" class="form-label fw-semibold small text-secondary mb-0">Password</label>
+                    <a href="#lupaPasswordModal" onclick="showLupaPasswordInfo(event)" class="small text-decoration-none text-success fw-semibold">
+                        Lupa Password?
+                    </a>
                 </div>
                 <div class="position-relative">
-                    <input type="password" id="inputPassword" name="password" class="form-control form-control-custom" style="padding-right: 70px;" placeholder="Masukkan password" required>
-                    <!-- Tombol Hapus Semua (×) untuk Password -->
-                    <button type="button" id="clearPasswordBtn" class="clear-btn" style="right: 36px;" title="Hapus semua password" onclick="clearField('inputPassword', 'clearPasswordBtn')">
+                    <input
+                        type="password"
+                        id="inputPassword"
+                        name="password"
+                        class="form-control form-control-custom"
+                        style="padding-right: 72px;"
+                        placeholder="Masukkan password"
+                        autocomplete="current-password"
+                        required>
+                    <button
+                        type="button"
+                        id="clearPasswordBtn"
+                        class="clear-btn"
+                        style="right: 36px;"
+                        aria-label="Hapus password"
+                        title="Hapus semua password"
+                        onclick="clearField('inputPassword', 'clearPasswordBtn')">
                         <i class="bi bi-x-circle-fill"></i>
                     </button>
-                    <!-- Tombol Show / Hide Password -->
-                    <button type="button" class="btn-eye-toggle position-absolute top-50 end-0 translate-middle-y text-muted pe-3 text-decoration-none" title="Lihat / Sembunyikan Password" onclick="togglePasswordVisibility()">
+                    <button
+                        type="button"
+                        id="togglePasswordBtn"
+                        class="btn-eye-toggle position-absolute top-50 end-0 translate-middle-y text-muted pe-3 text-decoration-none"
+                        aria-label="Lihat atau sembunyikan password"
+                        aria-pressed="false"
+                        title="Lihat / Sembunyikan Password"
+                        onclick="togglePasswordVisibility()">
                         <i class="bi bi-eye-slash-fill" id="toggleIcon"></i>
                     </button>
                 </div>
             </div>
 
-            <button type="submit" class="btn btn-success-custom w-100">
+            <button type="submit" id="btnSubmitLogin" class="btn btn-success-custom w-100">
                 <i class="bi bi-box-arrow-in-right me-1"></i> Masuk ke Sistem
             </button>
         </form>
 
-        <div class="mt-4 pt-3 border-top text-center">
-            <small class="text-muted" style="font-size: 0.75rem;">&copy; 2026 SDIT Kedisiplinan & Tahfizh</small>
-        </div>
-    </div>
+        <footer class="mt-4 pt-3 border-top text-center">
+            <small class="text-muted" style="font-size: 0.75rem;">&copy; 2026 SDIT Bina Mulia &bull; Kedisiplinan &amp; Tahfizh</small>
+        </footer>
+    </main>
 
     <!-- Modal Bantuan Lupa Password -->
-    <div class="modal fade" id="lupaPasswordModal" tabindex="-1" aria-hidden="true">
+    <div class="modal fade" id="lupaPasswordModal" tabindex="-1" aria-labelledby="lupaPasswordModalLabel" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered" style="max-width: 420px;">
             <div class="modal-content modal-forgot-content p-4 text-center">
                 <div class="mb-3">
@@ -259,7 +321,7 @@
                     </div>
                 </div>
 
-                <h5 class="fw-bold text-white mb-2">Lupa Password?</h5>
+                <h5 class="fw-bold text-white mb-2" id="lupaPasswordModalLabel">Lupa Password?</h5>
                 <p class="small mb-3" style="color: #cbd5e1; line-height: 1.55;">
                     Untuk menjaga keamanan akun, reset password dilakukan melalui <strong class="text-white">Administrator SDIT</strong> atau <strong class="text-white">Guru Pengampu</strong>.
                 </p>
@@ -277,14 +339,20 @@
                     <label for="waSiswaInput" class="form-label small fw-semibold mb-1" style="color: #94a3b8;">
                         Nama Siswa / Username Akun <span class="text-danger">*</span>
                     </label>
-                    <input type="text" id="waSiswaInput" class="form-control input-dark-custom" placeholder="Contoh: Ahmad Rasyid / ahmadrasyid" oninput="clearWaInputError()" required>
+                    <input
+                        type="text"
+                        id="waSiswaInput"
+                        class="form-control input-dark-custom"
+                        placeholder="Contoh: Ahmad Rasyid / ahmadrasyid"
+                        oninput="clearWaInputError()"
+                        required>
                     <div id="waSiswaError" class="small mt-1 d-none" style="color: #fb7185; font-size: 0.78rem;">
                         <i class="bi bi-exclamation-circle-fill me-1"></i> Wajib diisi sebelum menghubungi Admin / Guru.
                     </div>
                 </div>
 
                 <!-- Tombol Aksi -->
-                <div class="d-flex justify-content-center gap-2">
+                <div class="d-flex flex-wrap justify-content-center gap-2">
                     <button type="button" class="btn btn-modal-close" data-bs-dismiss="modal">
                         Tutup
                     </button>
@@ -296,94 +364,104 @@
         </div>
     </div>
 
-    <!-- Bootstrap 5.3 JS Bundle (Wajib agar Modal berfungsi) -->
+    <!-- Bootstrap 5.3 JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>
-        // Setup listener untuk tombol hapus semua (×)
+        'use strict';
+
         const usernameInput = document.getElementById('inputUsername');
         const usernameClearBtn = document.getElementById('clearUsernameBtn');
         const passwordInput = document.getElementById('inputPassword');
         const passwordClearBtn = document.getElementById('clearPasswordBtn');
+        const waSiswaInput = document.getElementById('waSiswaInput');
+        const lupaPasswordModalEl = document.getElementById('lupaPasswordModal');
 
         function updateClearBtn(input, btn) {
-            if (input.value.trim().length > 0) {
-                btn.style.display = 'block';
-            } else {
-                btn.style.display = 'none';
-            }
+            if (!input || !btn) return;
+            btn.style.display = input.value.length > 0 ? 'block' : 'none';
         }
 
-        usernameInput.addEventListener('input', () => updateClearBtn(usernameInput, usernameClearBtn));
-        passwordInput.addEventListener('input', () => updateClearBtn(passwordInput, passwordClearBtn));
+        usernameInput?.addEventListener('input', () => updateClearBtn(usernameInput, usernameClearBtn));
+        passwordInput?.addEventListener('input', () => updateClearBtn(passwordInput, passwordClearBtn));
 
         function clearField(inputId, btnId) {
             const input = document.getElementById(inputId);
             const btn = document.getElementById(btnId);
+            if (!input) return;
             input.value = '';
-            btn.style.display = 'none';
+            if (btn) btn.style.display = 'none';
             input.focus();
         }
 
-        // Toggle Show / Hide Password
         function togglePasswordVisibility() {
             const toggleIcon = document.getElementById('toggleIcon');
-            
-            if (passwordInput.type === 'password') {
-                passwordInput.type = 'text';
-                toggleIcon.classList.remove('bi-eye-slash-fill');
-                toggleIcon.classList.add('bi-eye-fill');
-                toggleIcon.classList.remove('text-muted');
-                toggleIcon.classList.add('text-success');
-            } else {
-                passwordInput.type = 'password';
-                toggleIcon.classList.remove('bi-eye-fill');
-                toggleIcon.classList.add('bi-eye-slash-fill');
-                toggleIcon.classList.remove('text-success');
-                toggleIcon.classList.add('text-muted');
-            }
+            const toggleBtn = document.getElementById('togglePasswordBtn');
+            if (!passwordInput || !toggleIcon) return;
+
+            const show = passwordInput.type === 'password';
+            passwordInput.type = show ? 'text' : 'password';
+            toggleIcon.classList.toggle('bi-eye-slash-fill', !show);
+            toggleIcon.classList.toggle('bi-eye-fill', show);
+            toggleIcon.classList.toggle('text-muted', !show);
+            toggleIcon.classList.toggle('text-success', show);
+            toggleBtn?.setAttribute('aria-pressed', String(show));
         }
 
-        // Reset state error pada input modal WA
         function clearWaInputError() {
-            const waInput = document.getElementById('waSiswaInput');
             const waError = document.getElementById('waSiswaError');
-            waInput.classList.remove('is-invalid-dark', 'shake-anim');
-            waError.classList.add('d-none');
+            waSiswaInput?.classList.remove('is-invalid-dark', 'shake-anim');
+            waError?.classList.add('d-none');
         }
 
-        // Tampilkan Modal Lupa Password
         function showLupaPasswordInfo(event) {
-            event.preventDefault();
+            if (event) event.preventDefault();
             clearWaInputError();
 
-            // Otomatis salin isi kolom username jika pengguna sudah sempat mengetiknya
-            const currentUsername = usernameInput.value.trim();
-            if (currentUsername) {
-                document.getElementById('waSiswaInput').value = currentUsername;
+            const currentUsername = (usernameInput?.value || '').trim();
+            if (currentUsername && waSiswaInput) {
+                waSiswaInput.value = currentUsername;
             }
 
-            const modal = new bootstrap.Modal(document.getElementById('lupaPasswordModal'));
-            modal.show();
+            if (lupaPasswordModalEl && typeof bootstrap !== 'undefined') {
+                const modal = bootstrap.Modal.getOrCreateInstance(lupaPasswordModalEl);
+                modal.show();
+            }
         }
 
-        // Validasi Wajib Isi & Buka Template WhatsApp Terformat
+        lupaPasswordModalEl?.addEventListener('shown.bs.modal', function () {
+            waSiswaInput?.focus();
+        });
+
+        waSiswaInput?.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                bukaTemplateWhatsApp();
+            }
+        });
+
+        document.getElementById('loginForm')?.addEventListener('submit', function () {
+            const submitBtn = document.getElementById('btnSubmitLogin');
+            if (submitBtn) {
+                submitBtn.disabled = true;
+                submitBtn.innerHTML = '<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Memverifikasi...';
+            }
+        });
+
         function bukaTemplateWhatsApp() {
-            const waInput = document.getElementById('waSiswaInput');
             const waError = document.getElementById('waSiswaError');
-            const namaAtauUsername = waInput.value.trim();
+            const namaAtauUsername = (waSiswaInput?.value || '').trim();
 
-            // Cegah pengiriman jika kolom masih kosong
             if (!namaAtauUsername) {
-                waInput.classList.add('is-invalid-dark');
-                waError.classList.remove('d-none');
+                waSiswaInput?.classList.add('is-invalid-dark');
+                waError?.classList.remove('d-none');
 
-                // Ulang animasi getar halus
-                waInput.classList.remove('shake-anim');
-                void waInput.offsetWidth;
-                waInput.classList.add('shake-anim');
-
-                waInput.focus();
+                if (waSiswaInput) {
+                    waSiswaInput.classList.remove('shake-anim');
+                    void waSiswaInput.offsetWidth;
+                    waSiswaInput.classList.add('shake-anim');
+                    waSiswaInput.focus();
+                }
 
                 if (typeof showCustomToast === 'function') {
                     showCustomToast('warning', 'Data Belum Lengkap', 'Isi Nama Siswa atau Username Akun terlebih dahulu.');
@@ -391,7 +469,6 @@
                 return;
             }
 
-            // Format Pesan WhatsApp Modern (Bold, Italic, Blockquote, Inline Code, Monospace)
             const pesan = [
                 `*PERMOHONAN RESET PASSWORD*`,
                 `_Portal Sistem Pencatatan Nilai Tahsin dan Tahfidz — SDIT Bina Mulia_`,
@@ -410,7 +487,7 @@
             ].join('\n');
 
             const waUrl = `https://wa.me/?text=${encodeURIComponent(pesan)}`;
-            window.open(waUrl, '_blank');
+            window.open(waUrl, '_blank', 'noopener,noreferrer');
         }
     </script>
 </body>

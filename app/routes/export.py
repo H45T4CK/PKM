@@ -4,16 +4,17 @@ from app.models.user import User, AppSetting
 from app import db
 from app.utils.decorators import role_required
 from datetime import datetime, timezone, timedelta
-try:
-    from zoneinfo import ZoneInfo
-except ImportError:
-    ZoneInfo = None
 import pandas as pd
 import openpyxl
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.utils import get_column_letter
 from openpyxl.drawing.image import Image as ExcelImage
 import io, os
+
+try:
+    from zoneinfo import ZoneInfo
+except ImportError:
+    ZoneInfo = None
 
 export_bp = Blueprint('export', __name__)
 
@@ -63,9 +64,7 @@ def _now_wib():
 def _format_waktu_cetak_detail(dt=None):
     if dt is None:
         dt = _now_wib()
-    hari = HARI_ID[dt.weekday()]
-    bulan = BULAN_ID[dt.month]
-    return f"{hari}, {dt.day} {bulan} {dt.year} • {dt.strftime('%H:%M:%S')} WIB"
+    return f"{HARI_ID[dt.weekday()]}, {dt.day} {BULAN_ID[dt.month]} {dt.year} • {dt.strftime('%H:%M:%S')} WIB"
 
 
 def _format_tanggal_id(dt=None):
@@ -75,14 +74,22 @@ def _format_tanggal_id(dt=None):
 
 
 def _get_predikat_desc(siswa_obj, attr_name, grade_val):
-    val = getattr(siswa_obj, attr_name, None)
-    if val:
-        return val
-    return PREDIKAT_FALLBACK.get(grade_val, 'Belum Dinilai')
+    return getattr(siswa_obj, attr_name, None) or PREDIKAT_FALLBACK.get(grade_val, 'Belum Dinilai')
+
+
+def _parse_session_classes():
+    guru_kelas = session.get('kelas', '').strip()
+    if not guru_kelas or guru_kelas == '-':
+        return []
+    return [
+        c.strip().upper()
+        for c in guru_kelas.replace('/', ',').replace(';', ',').split(',')
+        if c.strip() and c.strip() != '-'
+    ]
 
 
 def _get_nama_musyrif_kelas(siswa):
-    """Mengambil nama Guru Tahfidz / Musyrif yang mengampu kelas siswa secara otomatis."""
+    """Mengambil nama Guru Tahfidz / Musyrif pengampu kelas murid."""
     target_kelas = (siswa.kelas or '').strip().upper()
     guru_list = User.query.filter_by(role='guru').order_by(User.id.asc()).all()
     matched_gurus = []
@@ -123,15 +130,9 @@ def _get_nama_musyrif_kelas(siswa):
 def _get_filtered_siswa():
     query = Siswa.query
     if session.get('role') == 'guru':
-        guru_kelas = session.get('kelas', '').strip()
-        if guru_kelas and guru_kelas != '-':
-            classes = [
-                c.strip().upper()
-                for c in guru_kelas.replace('/', ',').replace(';', ',').split(',')
-                if c.strip() and c.strip() != '-'
-            ]
-            if classes:
-                query = query.filter(db.func.upper(Siswa.kelas).in_(classes))
+        classes = _parse_session_classes()
+        if classes:
+            query = query.filter(db.func.upper(Siswa.kelas).in_(classes))
 
     kelas_filter = request.args.get('kelas_filter', '').strip()
     if kelas_filter and kelas_filter.lower() != 'all':
@@ -147,8 +148,6 @@ def _get_filtered_siswa():
 def _build_export_rows(siswa_list):
     rows = []
     for idx, s in enumerate(siswa_list, start=1):
-        last_tahsin = s.tahsin[-1].halaman_akhir if s.tahsin else "-"
-        last_tahfidz = s.tahfidz[-1].hafalan_terakhir if s.tahfidz else "-"
         g_tahsin = s.grade_tahsin
         g_tahfidz = s.grade_tahfidz
         g_akhir = s.grade_rata_rata
@@ -159,11 +158,11 @@ def _build_export_rows(siswa_list):
             "Nama Murid": s.nama,
             "Kelas": s.kelas,
             "Status Murid": s.status_clean,
-            "Materi Tahsin Terakhir": last_tahsin,
+            "Materi Tahsin Terakhir": s.tahsin[-1].halaman_akhir if s.tahsin else "-",
             "Jml Setor Tahsin": len(s.tahsin),
             "Grade Tahsin": g_tahsin,
             "Predikat Tahsin": _get_predikat_desc(s, 'predikat_tahsin_desc', g_tahsin),
-            "Hafalan Tahfidz Terakhir": last_tahfidz,
+            "Hafalan Tahfidz Terakhir": s.tahfidz[-1].hafalan_terakhir if s.tahfidz else "-",
             "Jml Setor Tahfidz": len(s.tahfidz),
             "Grade Tahfidz": g_tahfidz,
             "Predikat Tahfidz": _get_predikat_desc(s, 'predikat_tahfidz_desc', g_tahfidz),
@@ -217,24 +216,107 @@ def _configure_print_landscape(ws):
     ws.page_setup.fitToHeight = 0
 
 
+def _append_riwayat_sheet(wb, sheet_title, subtitle_text, info_text, siswa_list, header_fill, empty_msg):
+    """Membuat worksheet log transaksi setoran Tahsin & Tahfidz."""
+    ws_log = wb.create_sheet(title=sheet_title)
+    log_headers = [
+        "No", "Tanggal", "NISN / ID", "Nama Murid", "Kelas",
+        "Program", "Materi / Surah / Halaman", "Grade", "Status",
+        "Catatan Musyrif", "Penilai", "Paraf Ortu", "Catatan Ortu"
+    ]
+    header_font = Font(name="Arial", size=10, bold=True, color="FFFFFF")
+    neutral_font = Font(name="Arial", size=10, color="1E293B")
+    center_align = Alignment(horizontal="center", vertical="center", wrap_text=True)
+    left_align = Alignment(horizontal="left", vertical="center", wrap_text=True)
+    thin_border = Border(
+        left=Side(style='thin', color='CBD5E1'),
+        right=Side(style='thin', color='CBD5E1'),
+        top=Side(style='thin', color='CBD5E1'),
+        bottom=Side(style='thin', color='CBD5E1')
+    )
+
+    _apply_kop_surat(ws_log, subtitle_text, info_text, merge_end_col=len(log_headers))
+
+    ws_log.row_dimensions[5].height = 28
+    for col_idx, h_text in enumerate(log_headers, start=1):
+        c = ws_log.cell(row=5, column=col_idx, value=h_text)
+        c.fill = header_fill
+        c.font = header_font
+        c.alignment = center_align
+        c.border = thin_border
+
+    center_cols = {1, 2, 3, 5, 6, 8, 9, 12}
+    log_row_idx = 6
+
+    for s in siswa_list:
+        entries = [
+            ("Tahsin", t.tanggal, t.halaman_akhir, t.grade, t.status_lulus, t.catatan, t.penilai, t.ceklist_ortu, t.catatan_ortu)
+            for t in s.tahsin
+        ] + [
+            ("Tahfidz", f.tanggal, f.hafalan_terakhir, f.grade, f.status_lulus, f.catatan, f.penilai, f.ceklist_ortu, f.catatan_ortu)
+            for f in s.tahfidz
+        ]
+
+        for prog, tgl, materi, grade, status_lulus, catatan, penilai, cek_ortu, cat_ortu in entries:
+            vals = [
+                log_row_idx - 5, tgl, s.id, s.nama, s.kelas,
+                prog, materi, grade, status_lulus,
+                catatan or "-", penilai or "-",
+                "Sudah" if cek_ortu else "Belum", cat_ortu or "-"
+            ]
+            ws_log.row_dimensions[log_row_idx].height = 22
+            for c_i, v in enumerate(vals, start=1):
+                cell = ws_log.cell(row=log_row_idx, column=c_i, value=v)
+                cell.font = neutral_font
+                cell.border = thin_border
+                cell.alignment = center_align if c_i in center_cols else left_align
+            log_row_idx += 1
+
+    if log_row_idx == 6:
+        ws_log.merge_cells(start_row=6, start_column=1, end_row=6, end_column=len(log_headers))
+        c_empty = ws_log.cell(row=6, column=1, value=empty_msg)
+        c_empty.alignment = center_align
+        c_empty.font = Font(name="Arial", size=9, italic=True, color="64748B")
+        ws_log.row_dimensions[6].height = 26
+    else:
+        ws_log.auto_filter.ref = f"A5:{get_column_letter(len(log_headers))}{log_row_idx - 1}"
+
+    log_widths = [7, 14, 16, 26, 10, 12, 30, 10, 15, 32, 18, 12, 28]
+    for idx, width in enumerate(log_widths, start=1):
+        ws_log.column_dimensions[get_column_letter(idx)].width = width
+    ws_log.freeze_panes = "A6"
+    _configure_print_landscape(ws_log)
+
+
 @export_bp.route('/cetak_hafalan/<id_siswa>')
 @export_bp.route('/riwayat_poin/<id_siswa>')
 @role_required('guru', 'admin', 'ortu')
 def cetak_hafalan_siswa(id_siswa):
     siswa = Siswa.query.get_or_404(id_siswa)
+    role = session.get('role')
+
+    # Batasi akses cetak rapor sesuai kepemilikan murid / kelas binaan
+    if role == 'ortu':
+        allowed_siswa_id = session.get('siswa_id')
+        if str(siswa.id) != str(allowed_siswa_id) and siswa.user_id_ortu != session.get('user_id'):
+            flash('Anda tidak memiliki izin mengakses lembar hafalan murid lain!', 'danger')
+            return redirect(url_for('ortu.dashboard'))
+    elif role == 'guru':
+        guru_classes = _parse_session_classes()
+        if guru_classes and (siswa.kelas or '').strip().upper() not in guru_classes:
+            flash('Anda tidak memiliki izin mengakses lembar hafalan murid dari kelas lain!', 'danger')
+            return redirect(url_for('guru.dashboard'))
+
     ta_str = AppSetting.get_val('tahun_ajaran', '2026/2027')
     sem_str = AppSetting.get_val('semester', 'Ganjil')
     now_dt = _now_wib()
-    tanggal_cetak = _format_tanggal_id(now_dt)
-    waktu_cetak = _format_waktu_cetak_detail(now_dt)
-    nama_musyrif = _get_nama_musyrif_kelas(siswa)
 
     return render_template(
         'reports/lembar_hafalan.html',
         siswa=siswa,
-        tanggal=tanggal_cetak,
-        waktu_cetak=waktu_cetak,
-        nama_musyrif=nama_musyrif,
+        tanggal=_format_tanggal_id(now_dt),
+        waktu_cetak=_format_waktu_cetak_detail(now_dt),
+        nama_musyrif=_get_nama_musyrif_kelas(siswa),
         tahun_ajaran=ta_str,
         semester=sem_str,
         tahun_ajaran_full=f"Tahun Ajaran {ta_str} – Semester {sem_str}"
@@ -257,11 +339,11 @@ def export_excel():
         now_dt = _now_wib()
         tgl_cetak = _format_waktu_cetak_detail(now_dt)
         kelas_info = session.get('kelas', 'Semua Kelas') if session.get('role') == 'guru' else 'Semua Kelas'
+        info_banner = f"Tahun Ajaran: {ta_str} (Semester {sem_str})  |  Kelas Binaan: {kelas_info}  |  Dicetak: {tgl_cetak}"
 
         header_fill = PatternFill(start_color="059669", end_color="059669", fill_type="solid")
         header_font = Font(name="Arial", size=10, bold=True, color="FFFFFF")
         zebra_fill = PatternFill(start_color="F8FAFC", end_color="F8FAFC", fill_type="solid")
-
         lulus_fill = PatternFill(start_color="DCFCE7", end_color="DCFCE7", fill_type="solid")
         lulus_font = Font(name="Arial", size=10, bold=True, color="166534")
         gagal_fill = PatternFill(start_color="FEE2E2", end_color="FEE2E2", fill_type="solid")
@@ -271,7 +353,6 @@ def export_excel():
 
         center_align = Alignment(horizontal="center", vertical="center", wrap_text=True)
         left_align = Alignment(horizontal="left", vertical="center", wrap_text=True)
-
         thin_border = Border(
             left=Side(style='thin', color='CBD5E1'),
             right=Side(style='thin', color='CBD5E1'),
@@ -282,7 +363,7 @@ def export_excel():
         _apply_kop_surat(
             ws,
             "REKAPITULASI CAPAIAN & PREDIKAT TAHSIN - TAHFIDZ MURID",
-            f"Tahun Ajaran: {ta_str} (Semester {sem_str})  |  Kelas Binaan: {kelas_info}  |  Dicetak: {tgl_cetak}",
+            info_banner,
             merge_end_col=len(EXPORT_COLUMNS)
         )
 
@@ -333,74 +414,15 @@ def export_excel():
         ws.freeze_panes = "D6"
         _configure_print_landscape(ws)
 
-        # Sheet 2: Riwayat Setoran
-        ws_log = wb.create_sheet(title="Riwayat_Setoran")
-        log_headers = [
-            "No", "Tanggal", "NISN / ID", "Nama Murid", "Kelas",
-            "Program", "Materi / Surah / Halaman", "Grade", "Status",
-            "Catatan Musyrif", "Penilai", "Paraf Ortu", "Catatan Ortu"
-        ]
-        _apply_kop_surat(
-            ws_log,
-            "LOG RIWAYAT SETORAN TAHSIN & TAHFIDZ MURID",
-            f"Tahun Ajaran: {ta_str} (Semester {sem_str})  |  Kelas Binaan: {kelas_info}  |  Dicetak: {tgl_cetak}",
-            merge_end_col=len(log_headers)
+        _append_riwayat_sheet(
+            wb,
+            sheet_title="Riwayat_Setoran",
+            subtitle_text="LOG RIWAYAT SETORAN TAHSIN & TAHFIDZ MURID",
+            info_text=info_banner,
+            siswa_list=siswa_list,
+            header_fill=header_fill,
+            empty_msg="Belum ada riwayat transaksi setoran Tahsin maupun Tahfidz."
         )
-
-        ws_log.row_dimensions[5].height = 28
-        for col_idx, h_text in enumerate(log_headers, start=1):
-            c = ws_log.cell(row=5, column=col_idx, value=h_text)
-            c.fill = header_fill
-            c.font = header_font
-            c.alignment = center_align
-            c.border = thin_border
-
-        log_row_idx = 6
-        for s in siswa_list:
-            for t in s.tahsin:
-                vals = [
-                    log_row_idx - 5, t.tanggal, s.id, s.nama, s.kelas,
-                    "Tahsin", t.halaman_akhir, t.grade, t.status_lulus,
-                    t.catatan or "-", t.penilai or "-",
-                    "Sudah" if t.ceklist_ortu else "Belum", t.catatan_ortu or "-"
-                ]
-                ws_log.row_dimensions[log_row_idx].height = 22
-                for c_i, v in enumerate(vals, start=1):
-                    cell = ws_log.cell(row=log_row_idx, column=c_i, value=v)
-                    cell.font = neutral_font
-                    cell.border = thin_border
-                    cell.alignment = center_align if c_i in {1, 2, 3, 5, 6, 8, 9, 12} else left_align
-                log_row_idx += 1
-
-            for f in s.tahfidz:
-                vals = [
-                    log_row_idx - 5, f.tanggal, s.id, s.nama, s.kelas,
-                    "Tahfidz", f.hafalan_terakhir, f.grade, f.status_lulus,
-                    f.catatan or "-", f.penilai or "-",
-                    "Sudah" if f.ceklist_ortu else "Belum", f.catatan_ortu or "-"
-                ]
-                ws_log.row_dimensions[log_row_idx].height = 22
-                for c_i, v in enumerate(vals, start=1):
-                    cell = ws_log.cell(row=log_row_idx, column=c_i, value=v)
-                    cell.font = neutral_font
-                    cell.border = thin_border
-                    cell.alignment = center_align if c_i in {1, 2, 3, 5, 6, 8, 9, 12} else left_align
-                log_row_idx += 1
-
-        if log_row_idx == 6:
-            ws_log.merge_cells(start_row=6, start_column=1, end_row=6, end_column=len(log_headers))
-            c_empty = ws_log.cell(row=6, column=1, value="Belum ada riwayat transaksi setoran Tahsin maupun Tahfidz.")
-            c_empty.alignment = center_align
-            c_empty.font = Font(name="Arial", size=9, italic=True, color="64748B")
-            ws_log.row_dimensions[6].height = 26
-        else:
-            ws_log.auto_filter.ref = f"A5:{get_column_letter(len(log_headers))}{log_row_idx - 1}"
-
-        log_widths = [6, 14, 16, 26, 10, 12, 30, 10, 15, 32, 18, 12, 28]
-        for idx, width in enumerate(log_widths, start=1):
-            ws_log.column_dimensions[get_column_letter(idx)].width = width
-        ws_log.freeze_panes = "A6"
-        _configure_print_landscape(ws_log)
 
         output = io.BytesIO()
         wb.save(output)
@@ -435,7 +457,6 @@ def export_master_excel():
 
         subtitle_font = Font(name="Arial", size=10, bold=True, color="0F172A")
         info_font = Font(name="Arial", size=9, italic=True, color="64748B")
-
         header_emerald = PatternFill(start_color="059669", end_color="059669", fill_type="solid")
         header_slate = PatternFill(start_color="0F172A", end_color="0F172A", fill_type="solid")
         total_fill = PatternFill(start_color="ECFDF5", end_color="ECFDF5", fill_type="solid")
@@ -462,9 +483,7 @@ def export_master_excel():
             bottom=Side(style='thin', color='CBD5E1')
         )
 
-        # =========================================================
-        # SHEET 1: RINGKASAN EKSEKUTIF SEKOLAH & PER ROMBEL (A:G)
-        # =========================================================
+        # SHEET 1: RINGKASAN SEKOLAH & PER ROMBEL
         ws_sum = wb.active
         ws_sum.title = "Ringkasan_Sekolah"
         _apply_kop_surat(
@@ -489,11 +508,10 @@ def export_master_excel():
             ("Total Transaksi Setoran Tahsin", f"{total_tahsin} Kali Evaluasi"),
             ("Total Transaksi Setoran Tahfidz", f"{total_tahfidz} Kali Setoran"),
             ("Murid Lulus Standar Minimal (Grade A / B+ / B)", f"{total_lulus} Murid ({pct_lulus}%)"),
-            ("Murid Perlu Bimbingan (Grade C / ≥5x C)", f"{total_bimbingan} Murid"),
+            ("Murid Perlu Bimbingan (Grade C / ≥4x C)", f"{total_bimbingan} Murid"),
             ("Murid Belum Memiliki Penilaian", f"{total_belum} Murid"),
         ]
 
-        # Header Tabel Indikator (A5:D5 dan E5:G5 sejajar dengan tabel bawah)
         ws_sum.merge_cells("A5:D5")
         ws_sum.merge_cells("E5:G5")
         ws_sum.cell(row=5, column=1, value="INDIKATOR STATISTIK SEKOLAH").alignment = Alignment(horizontal="left", vertical="center", indent=1)
@@ -525,7 +543,6 @@ def export_master_excel():
 
         ws_sum.row_dimensions[13].height = 12
 
-        # Judul & Tabel Rekap Per Rombel / Kelas (A14:G...)
         ws_sum.merge_cells("A14:G14")
         ws_sum['A14'] = "REKAPITULASI CAPAIAN PER ROMBEL / KELAS"
         ws_sum['A14'].font = subtitle_font
@@ -584,7 +601,6 @@ def export_master_excel():
             tc.border = thin_border
             tc.alignment = center_align
 
-        # Blok Pengesahan Tunggal (Kepala Sekolah sekaligus Administrator)
         sign_start = total_row_idx + 2
         for r_off in range(6):
             ws_sum.row_dimensions[sign_start + r_off].height = 19
@@ -601,22 +617,14 @@ def export_master_excel():
         ws_sum.cell(row=sign_start + 5, column=5, value="( Ahmad Juwaini Ridwan, S.Pd )").font = bold_font
         ws_sum.cell(row=sign_start + 5, column=5).alignment = center_align
 
-        sum_widths = [7, 14, 34, 15, 15, 17, 15]
-        for i, w in enumerate(sum_widths, start=1):
+        for i, w in enumerate([7, 14, 34, 15, 15, 17, 15], start=1):
             ws_sum.column_dimensions[get_column_letter(i)].width = w
         _configure_print_landscape(ws_sum)
 
-        # =========================================================
         # SHEET 2: DATA GURU & MUSYRIF
-        # =========================================================
         ws_guru = wb.create_sheet(title="Data_Guru_Musyrif")
         guru_headers = ["No", "ID Staf", "Nama Lengkap Guru / Musyrif", "Username Login", "Kelas Binaan", "Jml Murid Binaan", "Status Akun"]
-        _apply_kop_surat(
-            ws_guru,
-            "DAFTAR AKUN GURU & MUSYRIF AL-QUR'AN",
-            info_banner,
-            merge_end_col=len(guru_headers)
-        )
+        _apply_kop_surat(ws_guru, "DAFTAR AKUN GURU & MUSYRIF AL-QUR'AN", info_banner, merge_end_col=len(guru_headers))
 
         ws_guru.row_dimensions[5].height = 28
         for c_i, h_t in enumerate(guru_headers, start=1):
@@ -633,9 +641,8 @@ def export_master_excel():
                 g_classes = [x.strip().upper() for x in (g.kelas or '').replace('/', ',').replace(';', ',').split(',') if x.strip() and x.strip() != '-']
                 jml_binaan = sum(1 for s in siswa_list if (s.kelas or '').upper() in g_classes)
                 g_status = g.status or 'Aktif'
-                staf_code = f"G-{idx:03d}"
 
-                vals = [idx, staf_code, g.nama or '-', g.username, g.kelas or '-', jml_binaan, g_status]
+                vals = [idx, f"G-{idx:03d}", g.nama or '-', g.username, g.kelas or '-', jml_binaan, g_status]
                 for c_i, v in enumerate(vals, start=1):
                     cell = ws_guru.cell(row=r_i, column=c_i, value=v)
                     cell.border = thin_border
@@ -653,15 +660,12 @@ def export_master_excel():
             c_e.alignment = center_align
             c_e.font = info_font
 
-        guru_widths = [7, 14, 34, 22, 22, 18, 16]
-        for i, w in enumerate(guru_widths, start=1):
+        for i, w in enumerate([7, 14, 34, 22, 22, 18, 16], start=1):
             ws_guru.column_dimensions[get_column_letter(i)].width = w
         ws_guru.freeze_panes = "A6"
         _configure_print_landscape(ws_guru)
 
-        # =========================================================
         # SHEET 3: DATA CAPAIAN SELURUH MURID
-        # =========================================================
         ws_siswa = wb.create_sheet(title="Data_Capaian_Murid")
         master_siswa_cols = [
             "No", "NISN / ID", "Nama Murid", "Username Wali", "Kelas", "Status Murid",
@@ -669,12 +673,7 @@ def export_master_excel():
             "Hafalan Tahfidz Terakhir", "Jml Tahfidz", "Grade Tahfidz", "Predikat Tahfidz",
             "Grade Akhir", "Predikat Akhir", "Status Kelulusan"
         ]
-        _apply_kop_surat(
-            ws_siswa,
-            "DATA INDUK & CAPAIAN PREDIKAT SELURUH MURID",
-            info_banner,
-            merge_end_col=len(master_siswa_cols)
-        )
+        _apply_kop_surat(ws_siswa, "DATA INDUK & CAPAIAN PREDIKAT SELURUH MURID", info_banner, merge_end_col=len(master_siswa_cols))
 
         ws_siswa.row_dimensions[5].height = 28
         for c_i, h_t in enumerate(master_siswa_cols, start=1):
@@ -690,8 +689,6 @@ def export_master_excel():
                 r_i = 5 + idx
                 ws_siswa.row_dimensions[r_i].height = 23
                 ortu_uname = getattr(s, 'ortu_username', None) or (s.ortu.username if getattr(s, 'ortu', None) else '-')
-                last_tahsin = s.tahsin[-1].halaman_akhir if s.tahsin else "-"
-                last_tahfidz = s.tahfidz[-1].hafalan_terakhir if s.tahfidz else "-"
                 latest_info = getattr(s, 'latest_setoran', None)
                 tgl_terakhir = latest_info['tanggal'] if latest_info else "-"
 
@@ -703,8 +700,8 @@ def export_master_excel():
 
                 vals = [
                     idx, s.id, s.nama, ortu_uname, s.kelas, st_murid,
-                    tgl_terakhir, last_tahsin, len(s.tahsin), g_tahsin, _get_predikat_desc(s, 'predikat_tahsin_desc', g_tahsin),
-                    last_tahfidz, len(s.tahfidz), g_tahfidz, _get_predikat_desc(s, 'predikat_tahfidz_desc', g_tahfidz),
+                    tgl_terakhir, s.tahsin[-1].halaman_akhir if s.tahsin else "-", len(s.tahsin), g_tahsin, _get_predikat_desc(s, 'predikat_tahsin_desc', g_tahsin),
+                    s.tahfidz[-1].hafalan_terakhir if s.tahfidz else "-", len(s.tahfidz), g_tahfidz, _get_predikat_desc(s, 'predikat_tahfidz_desc', g_tahfidz),
                     g_akhir, _get_predikat_desc(s, 'predikat_rata_rata_desc', g_akhir), st_lulus
                 ]
                 for c_i, v in enumerate(vals, start=1):
@@ -735,82 +732,21 @@ def export_master_excel():
             c_e.alignment = center_align
             c_e.font = info_font
 
-        siswa_widths = [7, 15, 28, 18, 9, 13, 15, 26, 11, 13, 22, 26, 11, 13, 22, 13, 22, 18]
-        for i, w in enumerate(siswa_widths, start=1):
+        for i, w in enumerate([7, 15, 28, 18, 9, 13, 15, 26, 11, 13, 22, 26, 11, 13, 22, 13, 22, 18], start=1):
             ws_siswa.column_dimensions[get_column_letter(i)].width = w
         ws_siswa.freeze_panes = "D6"
         _configure_print_landscape(ws_siswa)
 
-        # =========================================================
         # SHEET 4: RIWAYAT SETORAN SEMUA MURID
-        # =========================================================
-        ws_log = wb.create_sheet(title="Riwayat_Setoran_Semua")
-        log_headers = [
-            "No", "Tanggal", "NISN / ID", "Nama Murid", "Kelas",
-            "Program", "Materi / Surah / Halaman", "Grade", "Status",
-            "Catatan Musyrif", "Penilai", "Paraf Ortu", "Catatan Ortu"
-        ]
-        _apply_kop_surat(
-            ws_log,
-            "LOG RIWAYAT SETORAN TAHSIN & TAHFIDZ SELURUH MURID",
-            info_banner,
-            merge_end_col=len(log_headers)
+        _append_riwayat_sheet(
+            wb,
+            sheet_title="Riwayat_Setoran_Semua",
+            subtitle_text="LOG RIWAYAT SETORAN TAHSIN & TAHFIDZ SELURUH MURID",
+            info_text=info_banner,
+            siswa_list=siswa_list,
+            header_fill=header_slate,
+            empty_msg="Belum ada riwayat setoran Tahsin maupun Tahfidz yang tercatat."
         )
-
-        ws_log.row_dimensions[5].height = 28
-        for c_i, h_t in enumerate(log_headers, start=1):
-            c = ws_log.cell(row=5, column=c_i, value=h_t)
-            c.fill = header_slate
-            c.font = header_font
-            c.alignment = center_align
-            c.border = thin_border
-
-        log_row_idx = 6
-        for s in siswa_list:
-            for t in s.tahsin:
-                vals = [
-                    log_row_idx - 5, t.tanggal, s.id, s.nama, s.kelas,
-                    "Tahsin", t.halaman_akhir, t.grade, t.status_lulus,
-                    t.catatan or "-", t.penilai or "-",
-                    "Sudah" if t.ceklist_ortu else "Belum", t.catatan_ortu or "-"
-                ]
-                ws_log.row_dimensions[log_row_idx].height = 22
-                for c_i, v in enumerate(vals, start=1):
-                    cell = ws_log.cell(row=log_row_idx, column=c_i, value=v)
-                    cell.font = neutral_font
-                    cell.border = thin_border
-                    cell.alignment = center_align if c_i in {1, 2, 3, 5, 6, 8, 9, 12} else left_align
-                log_row_idx += 1
-
-            for f in s.tahfidz:
-                vals = [
-                    log_row_idx - 5, f.tanggal, s.id, s.nama, s.kelas,
-                    "Tahfidz", f.hafalan_terakhir, f.grade, f.status_lulus,
-                    f.catatan or "-", f.penilai or "-",
-                    "Sudah" if f.ceklist_ortu else "Belum", f.catatan_ortu or "-"
-                ]
-                ws_log.row_dimensions[log_row_idx].height = 22
-                for c_i, v in enumerate(vals, start=1):
-                    cell = ws_log.cell(row=log_row_idx, column=c_i, value=v)
-                    cell.font = neutral_font
-                    cell.border = thin_border
-                    cell.alignment = center_align if c_i in {1, 2, 3, 5, 6, 8, 9, 12} else left_align
-                log_row_idx += 1
-
-        if log_row_idx == 6:
-            ws_log.merge_cells(start_row=6, start_column=1, end_row=6, end_column=len(log_headers))
-            c_e = ws_log.cell(row=6, column=1, value="Belum ada riwayat setoran Tahsin maupun Tahfidz yang tercatat.")
-            c_e.alignment = center_align
-            c_e.font = info_font
-            ws_log.row_dimensions[6].height = 26
-        else:
-            ws_log.auto_filter.ref = f"A5:{get_column_letter(len(log_headers))}{log_row_idx - 1}"
-
-        log_widths = [7, 14, 16, 26, 10, 12, 30, 10, 15, 32, 18, 12, 28]
-        for i, w in enumerate(log_widths, start=1):
-            ws_log.column_dimensions[get_column_letter(i)].width = w
-        ws_log.freeze_panes = "A6"
-        _configure_print_landscape(ws_log)
 
         output = io.BytesIO()
         wb.save(output)

@@ -27,59 +27,65 @@
     {% set nav_logout_confirm = 'Apakah Anda yakin ingin keluar dari Portal Wali Murid SIMA SDIT?' %}
     {% include 'components/_navbar.html' %}
 
-    <div class="container-fluid px-3 px-lg-4 mb-5" style="max-width: 1440px;">
+    <main class="container-fluid px-3 px-lg-4 mb-5" style="max-width: 1440px;">
 
         <!-- NOTIFIKASI TOAST & CONFIRM DIALOG CUSTOM -->
         {% include 'components/alerts.html' ignore missing %}
 
-        <!-- WIDGET JAM & CUACA KHUSUS HP / TABLET (2-BARIS ANTI TERPOTONG) -->
+        <!-- WIDGET JAM & CUACA KHUSUS HP / TABLET -->
         <div class="d-xl-none mb-4 anim-fade-in">
             <div class="mobile-widget-grid">
                 <!-- Kartu Waktu & Kalender -->
-                <div class="widget-mobile-card d-flex flex-column justify-content-between"
-                     data-bs-toggle="modal"
-                     data-bs-target="#modalKalender"
-                     title="Buka Kalender Interaktif">
-                    <div class="d-flex align-items-center justify-content-between gap-1 mb-1">
-                        <div class="d-flex align-items-center gap-1.5 text-warning fw-extrabold" style="font-size: 0.84rem; line-height: 1.2;">
+                <button type="button"
+                        class="widget-mobile-card d-flex flex-column justify-content-between text-start border-0"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalKalender"
+                        aria-label="Buka Kalender Interaktif"
+                        title="Buka Kalender Interaktif">
+                    <div class="d-flex align-items-center justify-content-between gap-1 w-100 mb-1">
+                        <div class="d-flex align-items-center gap-1 text-warning fw-bold" style="font-size: 0.84rem; line-height: 1.2;">
                             <i class="bi bi-clock-history flex-shrink-0"></i>
                             <span id="liveClockMobileTime">--:--:-- WIB</span>
                         </div>
                         <i class="bi bi-chevron-down text-white-50 flex-shrink-0" style="font-size: 0.72rem;"></i>
                     </div>
-                    <div id="liveClockMobileDate" class="text-white-50 fw-semibold text-truncate" style="font-size: 0.72rem; line-height: 1.2;">
+                    <div id="liveClockMobileDate" class="text-white-50 fw-semibold text-truncate w-100" style="font-size: 0.72rem; line-height: 1.2;">
                         Memuat tanggal...
                     </div>
-                </div>
+                </button>
 
                 <!-- Kartu Cuaca Sawangan Beranimasi -->
-                <div id="mobileWeatherChip"
-                     class="widget-mobile-card weather-animated-chip weather-theme-sunny-day d-flex flex-column justify-content-between"
-                     data-bs-toggle="modal"
-                     data-bs-target="#modalDetailCuaca"
-                     title="Lihat Prakiraan Cuaca Sawangan">
+                <button type="button"
+                        id="mobileWeatherChip"
+                        class="widget-mobile-card weather-animated-chip weather-theme-sunny-day d-flex flex-column justify-content-between text-start border-0"
+                        data-bs-toggle="modal"
+                        data-bs-target="#modalDetailCuaca"
+                        aria-label="Lihat Prakiraan Cuaca Sawangan"
+                        title="Lihat Prakiraan Cuaca Sawangan">
                     <span id="mobileWeatherSky" class="weather-sky-scene chip-sky" aria-hidden="true"></span>
-                    <div class="weather-chip-content d-flex align-items-center justify-content-between gap-1 mb-1">
-                        <div class="d-flex align-items-center gap-1.5 fw-extrabold text-white" style="font-size: 0.86rem; line-height: 1.2;">
+                    <div class="weather-chip-content d-flex align-items-center justify-content-between gap-1 w-100 mb-1">
+                        <div class="d-flex align-items-center gap-1 fw-bold text-white" style="font-size: 0.86rem; line-height: 1.2;">
                             <span id="weatherIconMobile"><i class="bi bi-sun-fill text-warning"></i></span>
                             <span id="weatherTempMobile">--°C</span>
                         </div>
-                        <span class="badge weather-pill-badge rounded-pill px-1.5 py-0" style="font-size: 0.62rem;">Sawangan</span>
+                        <span class="badge weather-pill-badge rounded-pill px-2 py-0" style="font-size: 0.62rem;">Sawangan</span>
                     </div>
-                    <div class="weather-chip-content d-flex align-items-center justify-content-between gap-1">
+                    <div class="weather-chip-content d-flex align-items-center justify-content-between gap-1 w-100">
                         <span id="weatherDescMobile" class="text-white fw-bold text-truncate" style="font-size: 0.72rem; line-height: 1.2;">Memuat...</span>
                         <i class="bi bi-chevron-down text-white-50 flex-shrink-0" style="font-size: 0.72rem;"></i>
                     </div>
-                </div>
+                </button>
             </div>
         </div>
 
         {% if siswa %}
+        {% set safe_tahsin = siswa.tahsin or [] %}
+        {% set safe_tahfidz = siswa.tahfidz or [] %}
         {% set ns_ortu = namespace(belum_paraf=0) %}
-        {% for t in siswa.tahsin %}
+        {% for t in safe_tahsin %}
             {% if not t.ceklist_ortu %}{% set ns_ortu.belum_paraf = ns_ortu.belum_paraf + 1 %}{% endif %}
         {% endfor %}
-        {% for f in siswa.tahfidz %}
+        {% for f in safe_tahfidz %}
             {% if not f.ceklist_ortu %}{% set ns_ortu.belum_paraf = ns_ortu.belum_paraf + 1 %}{% endif %}
         {% endfor %}
 
@@ -89,13 +95,13 @@
         {% set is_f_lulus = (latest_f and latest_f.grade in ['A', 'B+', 'B']) %}
 
         <!-- 1. HERO BANNER INFORMASI MURID -->
-        <div class="hero-banner mb-4 anim-fade-in">
+        <section class="hero-banner mb-4 anim-fade-in" aria-label="Profil Singkat Murid">
             <div class="hero-decor-circle"></div>
             <div class="row align-items-center g-3 position-relative">
                 <div class="col-12 col-lg-8">
                     <div class="d-flex align-items-start align-items-sm-center gap-3">
                         <div class="student-avatar-lg">
-                            {{ siswa.nama[0]|upper }}
+                            {{ siswa.nama[0]|upper if siswa.nama else 'M' }}
                         </div>
                         <div class="student-info-wrap">
                             <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
@@ -113,7 +119,7 @@
                                 {% endif %}
                             </div>
 
-                            <h3 class="fw-extrabold text-dark mb-2 student-name-title">{{ siswa.nama }}</h3>
+                            <h1 class="h3 fw-bold text-dark mb-2 student-name-title">{{ siswa.nama }}</h1>
 
                             <div class="d-flex flex-wrap align-items-center gap-2">
                                 <span class="meta-pill"><i class="bi bi-person-vcard text-success"></i> NISN <strong>{{ siswa.id }}</strong></span>
@@ -126,17 +132,17 @@
 
                 <div class="col-12 col-lg-4">
                     <div class="d-grid d-lg-flex justify-content-lg-end">
-                        <a href="{{ url_for('export.cetak_hafalan_siswa', id_siswa=siswa.id) }}" target="_blank" class="btn btn-success btn-cetak-rapor rounded-pill px-4 py-2 fw-bold shadow-sm d-inline-flex align-items-center justify-content-center gap-2">
+                        <a href="{{ url_for('export.cetak_hafalan_siswa', id_siswa=siswa.id) }}" target="_blank" rel="noopener noreferrer" class="btn btn-success btn-cetak-rapor rounded-pill px-4 py-2 fw-bold shadow-sm d-inline-flex align-items-center justify-content-center gap-2">
                             <i class="bi bi-file-earmark-pdf-fill"></i>
                             <span>Cetak Rapor Digital PDF</span>
                         </a>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
         <!-- 2. RINGKASAN RAPOR DIGITAL & SOROTAN CAPAIAN TERAKHIR -->
-        <div class="row g-4 mb-4">
+        <section class="row g-4 mb-4" aria-label="Ringkasan Rapor dan Capaian Terakhir">
             <!-- KOLOM KIRI: KARTU PREDIKAT RAPOR DIGITAL -->
             <div class="col-12 col-lg-5 anim-fade-in delay-1">
                 <div class="card-modern p-3 p-sm-4 h-100 d-flex flex-column justify-content-between shadow-sm">
@@ -159,7 +165,7 @@
                                 Predikat Akhir Qur'an Saat Ini
                             </span>
                             <div class="my-1">
-                                <span class="display-5 fw-extrabold {{ 'text-success' if siswa.status_kelulusan_rata_rata == 'Lulus' else ('text-danger' if siswa.status_kelulusan_rata_rata == 'Tidak Lulus' else 'text-secondary') }}">
+                                <span class="display-5 fw-bold {{ 'text-success' if siswa.status_kelulusan_rata_rata == 'Lulus' else ('text-danger' if siswa.status_kelulusan_rata_rata == 'Tidak Lulus' else 'text-secondary') }}">
                                     {{ 'Grade ' + siswa.grade_rata_rata if siswa.grade_rata_rata != '-' else '-' }}
                                 </span>
                             </div>
@@ -185,9 +191,9 @@
                                 <div class="score-mini-card score-tahsin p-3 rounded-3 h-100">
                                     <div class="d-flex align-items-center justify-content-between mb-1">
                                         <small class="text-muted fw-bold">Tahsin</small>
-                                        <span class="badge bg-info bg-opacity-10 text-info rounded-pill" style="font-size: 0.65rem;">{{ siswa.tahsin|length }}x</span>
+                                        <span class="badge bg-info bg-opacity-10 text-info rounded-pill" style="font-size: 0.65rem;">{{ safe_tahsin|length }}&times;</span>
                                     </div>
-                                    <div class="fs-4 fw-extrabold text-info lh-sm">
+                                    <div class="fs-4 fw-bold text-info lh-sm">
                                         {{ 'Grade ' + siswa.grade_tahsin if siswa.grade_tahsin != '-' else '-' }}
                                     </div>
                                     <div class="text-muted mt-1" style="font-size: 0.7rem;">{{ siswa.predikat_tahsin_desc }}</div>
@@ -200,9 +206,9 @@
                                 <div class="score-mini-card score-tahfidz p-3 rounded-3 h-100">
                                     <div class="d-flex align-items-center justify-content-between mb-1">
                                         <small class="text-muted fw-bold">Tahfidz</small>
-                                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill" style="font-size: 0.65rem;">{{ siswa.tahfidz|length }}x</span>
+                                        <span class="badge bg-success bg-opacity-10 text-success rounded-pill" style="font-size: 0.65rem;">{{ safe_tahfidz|length }}&times;</span>
                                     </div>
-                                    <div class="fs-4 fw-extrabold text-success lh-sm">
+                                    <div class="fs-4 fw-bold text-success lh-sm">
                                         {{ 'Grade ' + siswa.grade_tahfidz if siswa.grade_tahfidz != '-' else '-' }}
                                     </div>
                                     <div class="text-muted mt-1" style="font-size: 0.7rem;">{{ siswa.predikat_tahfidz_desc }}</div>
@@ -236,7 +242,7 @@
                                 <span class="section-icon-box bg-primary bg-opacity-10 text-primary">
                                     <i class="bi bi-journal-check"></i>
                                 </span>
-                                Setoran & Evaluasi Musyrif Terakhir
+                                Setoran &amp; Evaluasi Musyrif Terakhir
                             </h6>
                             <span class="badge bg-light text-secondary border flex-shrink-0">Capaian Terbaru</span>
                         </div>
@@ -267,11 +273,11 @@
                             {% if latest_t %}
                                 <h5 class="fw-bold text-dark mb-1">{{ latest_t.materi }}</h5>
                                 <div class="small text-muted mb-2">
-                                    Predikat: <strong class="text-dark">{{ latest_t.predikat }}</strong> • Penilai: <strong class="text-dark">{{ latest_t.penilai or 'Musyrif Guru' }}</strong>
+                                    Predikat: <strong class="text-dark">{{ latest_t.predikat }}</strong> &bull; Penilai: <strong class="text-dark">{{ latest_t.penilai or 'Musyrif Guru' }}</strong>
                                 </div>
                                 <div class="eval-quote-box bg-white p-2 px-3 rounded-3 border">
-                                    <div class="small fw-bold text-info mb-0.5" style="font-size: 0.73rem;">
-                                        <i class="bi bi-chat-quote-fill me-1"></i>Catatan & Evaluasi Tajwid:
+                                    <div class="small fw-bold text-info mb-1" style="font-size: 0.73rem;">
+                                        <i class="bi bi-chat-quote-fill me-1"></i>Catatan &amp; Evaluasi Tajwid:
                                     </div>
                                     <p class="mb-0 text-dark small fst-italic">"{{ latest_t.catatan or 'Bacaan makhraj huruf dan hukum tajwid sangat baik serta fasih.' }}"</p>
                                 </div>
@@ -306,11 +312,11 @@
                             {% if latest_f %}
                                 <h5 class="fw-bold text-dark mb-1">{{ latest_f.materi }}</h5>
                                 <div class="small text-muted mb-2">
-                                    Predikat: <strong class="text-dark">{{ latest_f.predikat }}</strong> • Penilai: <strong class="text-dark">{{ latest_f.penilai or 'Musyrif Guru' }}</strong>
+                                    Predikat: <strong class="text-dark">{{ latest_f.predikat }}</strong> &bull; Penilai: <strong class="text-dark">{{ latest_f.penilai or 'Musyrif Guru' }}</strong>
                                 </div>
                                 <div class="eval-quote-box bg-white p-2 px-3 rounded-3 border">
-                                    <div class="small fw-bold text-success mb-0.5" style="font-size: 0.73rem;">
-                                        <i class="bi bi-chat-quote-fill me-1"></i>Catatan & Evaluasi Hafalan:
+                                    <div class="small fw-bold text-success mb-1" style="font-size: 0.73rem;">
+                                        <i class="bi bi-chat-quote-fill me-1"></i>Catatan &amp; Evaluasi Hafalan:
                                     </div>
                                     <p class="mb-0 text-dark small fst-italic">"{{ latest_f.catatan or 'Hafalan lancar, mutqin, tajwid tepat dan tartil.' }}"</p>
                                 </div>
@@ -323,42 +329,42 @@
                     <div class="p-2 px-3 bg-light rounded-3 border d-flex align-items-center gap-2 mt-2">
                         <i class="bi bi-shield-check text-success fs-5 flex-shrink-0"></i>
                         <small class="text-muted" style="font-size: 0.74rem;">
-                            Berikan konfirmasi & paraf pendampingan muroja'ah rumah pada riwayat setoran di bawah.
+                            Berikan konfirmasi &amp; paraf pendampingan muroja'ah rumah pada riwayat setoran di bawah.
                         </small>
                     </div>
                 </div>
             </div>
-        </div>
+        </section>
 
         <!-- 3. FILTER & LINIMASA SETORAN + PARAF MUROJA'AH RUMAH -->
-        <div id="sectionLinimasa" class="card-modern p-3 p-sm-4 mb-4 anim-fade-in delay-3">
+        <section id="sectionLinimasa" class="card-modern p-3 p-sm-4 mb-4 anim-fade-in delay-3" aria-label="Filter Linimasa Setoran">
             <div class="d-flex flex-wrap align-items-center justify-content-between gap-3">
                 <div>
                     <h6 class="fw-bold text-dark mb-1 d-flex align-items-center gap-2">
                         <span class="section-icon-box bg-success bg-opacity-10 text-success">
                             <i class="bi bi-clock-history"></i>
                         </span>
-                        Linimasa Setoran & Paraf Muroja'ah Rumah
+                        Linimasa Setoran &amp; Paraf Muroja'ah Rumah
                     </h6>
                     <small class="text-muted">Pantau setiap riwayat setoran ananda dan bubuhkan paraf pendampingan dari rumah</small>
                 </div>
 
                 <div class="d-flex flex-wrap gap-2" id="linimasaFilterGroup">
                     <button type="button" class="timeline-filter-pill active" data-filter-mode="all" onclick="filterLinimasa('all', this)">
-                        Semua <span class="filter-count">{{ siswa.tahsin|length + siswa.tahfidz|length }}</span>
+                        Semua <span class="filter-count">{{ safe_tahsin|length + safe_tahfidz|length }}</span>
                     </button>
                     <button type="button" class="timeline-filter-pill" data-filter-mode="tahsin" onclick="filterLinimasa('tahsin', this)">
-                        <i class="bi bi-book text-info"></i> Tahsin <span class="filter-count">{{ siswa.tahsin|length }}</span>
+                        <i class="bi bi-book text-info"></i> Tahsin <span class="filter-count">{{ safe_tahsin|length }}</span>
                     </button>
                     <button type="button" class="timeline-filter-pill" data-filter-mode="tahfidz" onclick="filterLinimasa('tahfidz', this)">
-                        <i class="bi bi-journal-bookmark-fill text-success"></i> Tahfidz <span class="filter-count">{{ siswa.tahfidz|length }}</span>
+                        <i class="bi bi-journal-bookmark-fill text-success"></i> Tahfidz <span class="filter-count">{{ safe_tahfidz|length }}</span>
                     </button>
                     <button type="button" class="timeline-filter-pill" data-filter-mode="unverified" onclick="filterLinimasa('unverified', this)">
                         <i class="bi bi-pencil-square text-warning"></i> Belum Diparaf <span class="filter-count">{{ ns_ortu.belum_paraf }}</span>
                     </button>
                 </div>
             </div>
-        </div>
+        </section>
 
         <div class="row g-4" id="timelineGridWrapper">
             <!-- LINIMASA TAHSIN -->
@@ -366,16 +372,16 @@
                 <div class="card-modern p-3 p-sm-4 h-100">
                     <div class="d-flex align-items-center justify-content-between gap-2 mb-4 pb-2 border-bottom">
                         <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-                            <i class="bi bi-book-half text-info fs-5"></i> Riwayat & Paraf Tahsin
+                            <i class="bi bi-book-half text-info fs-5"></i> Riwayat &amp; Paraf Tahsin
                         </h6>
                         <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill fw-bold px-3 py-1 flex-shrink-0">
-                            {{ siswa.tahsin|length }} Catatan
+                            {{ safe_tahsin|length }} Catatan
                         </span>
                     </div>
 
-                    {% if siswa.tahsin %}
+                    {% if safe_tahsin %}
                     <div class="timeline-container">
-                        {% for t in siswa.tahsin|reverse %}
+                        {% for t in safe_tahsin|reverse %}
                         {% set t_grade = (t.grade or 'A')|upper %}
                         {% set t_pass = (t_grade in ['A', 'B+', 'B']) %}
                         <div class="timeline-item linimasa-card" data-jenis="tahsin" data-paraf="{{ 'yes' if t.ceklist_ortu else 'no' }}">
@@ -393,7 +399,7 @@
                                     </div>
                                 </div>
 
-                                <div class="fw-bold text-dark mb-0.5" style="font-size: 0.94rem;">{{ t.halaman_akhir }}</div>
+                                <div class="fw-bold text-dark mb-1" style="font-size: 0.94rem;">{{ t.halaman_akhir }}</div>
                                 <small class="text-muted d-block mb-2" style="font-size: 0.72rem;">Predikat: {{ siswa.get_predikat_desc(t_grade) }}</small>
 
                                 <div class="p-2 px-3 bg-white rounded-2 border small text-muted mb-2">
@@ -403,12 +409,15 @@
 
                                 {% if not t.ceklist_ortu %}
                                 <form action="{{ url_for('ortu.ortu_ceklis', jenis='tahsin', rec_id=t.id) }}" method="POST" class="mt-2 pt-2 border-top">
+                                    {% if csrf_token is defined %}
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    {% endif %}
                                     <div class="input-group input-group-sm mb-2">
                                         <span class="input-group-text bg-white text-muted"><i class="bi bi-pencil"></i></span>
-                                        <input type="text" name="catatan_ortu" class="form-control bg-white" placeholder="Catatan muroja'ah rumah (opsional)...">
+                                        <input type="text" name="catatan_ortu" class="form-control bg-white" placeholder="Catatan muroja'ah rumah (opsional)..." aria-label="Catatan muroja'ah rumah Tahsin {{ t.tanggal|date_dmy }}">
                                     </div>
                                     <button type="submit" class="btn btn-info text-white btn-sm rounded-pill w-100 fw-bold">
-                                        <i class="bi bi-check2-square me-1"></i> Paraf & Konfirmasi Muroja'ah Rumah
+                                        <i class="bi bi-check2-square me-1"></i> Paraf &amp; Konfirmasi Muroja'ah Rumah
                                     </button>
                                 </form>
                                 {% else %}
@@ -445,16 +454,16 @@
                 <div class="card-modern p-3 p-sm-4 h-100">
                     <div class="d-flex align-items-center justify-content-between gap-2 mb-4 pb-2 border-bottom">
                         <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
-                            <i class="bi bi-journal-bookmark-fill text-success fs-5"></i> Riwayat & Paraf Tahfidz
+                            <i class="bi bi-journal-bookmark-fill text-success fs-5"></i> Riwayat &amp; Paraf Tahfidz
                         </h6>
                         <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill fw-bold px-3 py-1 flex-shrink-0">
-                            {{ siswa.tahfidz|length }} Setoran
+                            {{ safe_tahfidz|length }} Setoran
                         </span>
                     </div>
 
-                    {% if siswa.tahfidz %}
+                    {% if safe_tahfidz %}
                     <div class="timeline-container">
-                        {% for f in siswa.tahfidz|reverse %}
+                        {% for f in safe_tahfidz|reverse %}
                         {% set f_grade = (f.grade or 'A')|upper %}
                         {% set f_pass = (f_grade in ['A', 'B+', 'B']) %}
                         <div class="timeline-item linimasa-card" data-jenis="tahfidz" data-paraf="{{ 'yes' if f.ceklist_ortu else 'no' }}">
@@ -472,7 +481,7 @@
                                     </div>
                                 </div>
 
-                                <div class="fw-bold text-dark mb-0.5" style="font-size: 0.94rem;">{{ f.hafalan_terakhir }}</div>
+                                <div class="fw-bold text-dark mb-1" style="font-size: 0.94rem;">{{ f.hafalan_terakhir }}</div>
                                 <small class="text-muted d-block mb-2" style="font-size: 0.72rem;">Predikat: {{ siswa.get_predikat_desc(f_grade) }}</small>
 
                                 <div class="p-2 px-3 bg-white rounded-2 border small text-muted mb-2">
@@ -482,12 +491,15 @@
 
                                 {% if not f.ceklist_ortu %}
                                 <form action="{{ url_for('ortu.ortu_ceklis', jenis='tahfidz', rec_id=f.id) }}" method="POST" class="mt-2 pt-2 border-top">
+                                    {% if csrf_token is defined %}
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                                    {% endif %}
                                     <div class="input-group input-group-sm mb-2">
                                         <span class="input-group-text bg-white text-muted"><i class="bi bi-pencil"></i></span>
-                                        <input type="text" name="catatan_ortu" class="form-control bg-white" placeholder="Catatan muroja'ah rumah (opsional)...">
+                                        <input type="text" name="catatan_ortu" class="form-control bg-white" placeholder="Catatan muroja'ah rumah (opsional)..." aria-label="Catatan muroja'ah rumah Tahfidz {{ f.tanggal|date_dmy }}">
                                     </div>
                                     <button type="submit" class="btn btn-success text-white btn-sm rounded-pill w-100 fw-bold">
-                                        <i class="bi bi-check2-square me-1"></i> Paraf & Konfirmasi Muroja'ah Rumah
+                                        <i class="bi bi-check2-square me-1"></i> Paraf &amp; Konfirmasi Muroja'ah Rumah
                                     </button>
                                 </form>
                                 {% else %}
@@ -528,7 +540,7 @@
         </div>
         {% endif %}
 
-    </div>
+    </main>
 
     {% include 'components/_modals_widgets.html' %}
 

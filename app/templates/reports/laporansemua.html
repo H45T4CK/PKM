@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Laporan Rekapitulasi Predikat Tahsin & Tahfidz - SDIT Bina Mulia</title>
+    <title>Laporan Rekapitulasi Predikat Tahsin &amp; Tahfidz - SDIT Bina Mulia</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,6 +22,10 @@
             color: #0f172a;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+        }
+
+        .fw-extrabold {
+            font-weight: 800 !important;
         }
 
         .page-wrapper {
@@ -57,7 +61,8 @@
 
         .kop-logo {
             height: 74px;
-            width: auto;
+            width: 74px;
+            object-fit: contain;
             flex-shrink: 0;
         }
 
@@ -132,6 +137,7 @@
         /* GARIS TANDA TANGAN RESPONSIF */
         .ttd-area {
             page-break-inside: avoid;
+            break-inside: avoid;
         }
         .ttd-space {
             height: 64px;
@@ -175,12 +181,16 @@
         }
 
         @media (max-width: 575.98px) {
+            .action-bar-buttons {
+                width: 100%;
+            }
             .cetak-box {
                 padding: 20px 16px;
                 border-radius: 14px;
             }
             .kop-logo {
                 height: 54px;
+                width: 54px;
             }
             .kop-school-title {
                 font-size: 1rem !important;
@@ -217,6 +227,13 @@
             .table-rapor {
                 min-width: 100% !important;
             }
+            .table-rapor thead {
+                display: table-header-group;
+            }
+            .table-rapor tr {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
             .cetak-box {
                 box-shadow: none !important;
                 border: none !important;
@@ -244,18 +261,19 @@
                 </span>
                 <small class="text-muted d-none d-md-inline">Gunakan opsi <strong>"Save as PDF"</strong> pada jendela cetak untuk mengunduh.</small>
             </div>
-            <div class="d-flex gap-2 w-100 w-sm-auto justify-content-end">
-                <button onclick="cetakDokumen()" class="btn btn-success btn-sm rounded-pill px-3 py-2 fw-bold shadow-sm flex-fill flex-sm-grow-0">
+            <div class="d-flex gap-2 justify-content-end action-bar-buttons">
+                <button type="button" onclick="cetakDokumen()" class="btn btn-success btn-sm rounded-pill px-3 py-2 fw-bold shadow-sm flex-fill flex-sm-grow-0">
                     <i class="bi bi-printer-fill me-1"></i> Cetak / Simpan PDF
                 </button>
-                <button onclick="window.close()" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2 fw-semibold">
+                <button type="button" onclick="window.close()" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2 fw-semibold">
                     Tutup
                 </button>
             </div>
         </div>
 
+        {% set safe_siswa_list = siswa_list or [] %}
         {% set ns = namespace(total=0, lulus=0, bimbingan=0, belum=0) %}
-        {% for s in siswa_list|default([]) %}
+        {% for s in safe_siswa_list %}
             {% set ns.total = ns.total + 1 %}
             {% if s.status_kelulusan_rata_rata == 'Lulus' %}
                 {% set ns.lulus = ns.lulus + 1 %}
@@ -266,35 +284,38 @@
             {% endif %}
         {% endfor %}
 
-        <div class="cetak-box">
+        <main class="cetak-box">
             <!-- HEADER KOP SURAT RESMI -->
-            <div class="kop-surat d-flex align-items-center justify-content-between gap-3">
+            <header class="kop-surat d-flex align-items-center justify-content-between gap-3">
                 <div class="d-flex align-items-center gap-2 gap-sm-3">
-                    <img src="{{ url_for('static', filename='img/logo-sdit.png') }}" alt="Logo SDIT" class="rounded-3 kop-logo" onerror="this.src='https://placehold.co/80x80/059669/ffffff?text=SDIT'">
+                    <img src="{{ url_for('static', filename='img/logo-sdit.png') }}"
+                         alt="Logo SDIT Bina Mulia"
+                         class="rounded-3 kop-logo"
+                         onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22 viewBox=%220 0 80 80%22%3E%3Crect width=%2280%22 height=%2280%22 rx=%2214%22 fill=%22%23059669%22/%3E%3Ctext x=%2250%25%22 y=%2254%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23ffffff%22 font-family=%22sans-serif%22 font-weight=%22bold%22 font-size=%2222%22%3ESDIT%3C/text%3E%3C/svg%3E';">
                     <div>
                         <div class="text-uppercase fw-bold text-success kop-sub-title" style="font-size: 0.74rem; letter-spacing: 0.8px;">Yayasan Pendidikan Islam Bina Mulia</div>
-                        <h4 class="fw-extrabold text-dark mb-0 kop-school-title" style="letter-spacing: -0.3px;">SD ISLAM TERPADU (SDIT) BINA MULIA</h4>
-                        <p class="text-muted small mb-0 kop-sub-title">Pasir Putih, Kec. Sawangan, Kota Depok, Jawa Barat • Kurikulum Al-Qur'an Metode Ummi</p>
+                        <h1 class="h4 fw-extrabold text-dark mb-0 kop-school-title" style="letter-spacing: -0.3px;">SD ISLAM TERPADU (SDIT) BINA MULIA</h1>
+                        <p class="text-muted small mb-0 kop-sub-title">Pasir Putih, Kec. Sawangan, Kota Depok, Jawa Barat &bull; Kurikulum Al-Qur'an Metode Ummi</p>
                     </div>
                 </div>
                 <div class="text-end d-none d-md-block flex-shrink-0">
                     <span class="badge bg-dark text-white px-3 py-1 rounded-pill fw-bold" style="font-size: 0.72rem;">DOKUMEN RESMI</span>
                     <div class="small text-muted mt-1">{{ tahun_ajaran or '2026/2027' }} ({{ semester or 'Ganjil' }})</div>
                 </div>
-            </div>
+            </header>
 
             <!-- JUDUL LAPORAN & DETAIL WAKTU CETAK -->
             <div class="text-center mb-4">
-                <h5 class="fw-extrabold text-dark text-uppercase mb-1" style="letter-spacing: 0.5px; font-size: clamp(0.95rem, 3.5vw, 1.15rem);">
-                    LAPORAN REKAPITULASI CAPAIAN TAHSIN & TAHFIDZ AL-QUR'AN
-                </h5>
+                <h2 class="h5 fw-extrabold text-dark text-uppercase mb-1" style="letter-spacing: 0.5px; font-size: clamp(0.95rem, 3.5vw, 1.15rem);">
+                    LAPORAN REKAPITULASI CAPAIAN TAHSIN &amp; TAHFIDZ AL-QUR'AN
+                </h2>
                 <div class="text-muted small fw-semibold">
                     {{ tahun_ajaran_full or 'Tahun Ajaran ' ~ (tahun_ajaran or '2026/2027') ~ ' – Semester ' ~ (semester or 'Ganjil') }}
                 </div>
                 <div class="print-meta-pill">
                     <i class="bi bi-clock-history text-success me-1"></i>Dicetak:
                     <strong class="text-dark waktu-cetak-detail">{{ waktu_cetak if waktu_cetak is defined and waktu_cetak else (tanggal|date_dmy if tanggal is defined else '-') }}</strong>
-                    {% if session.get('user') %} • Pencetak: <strong class="text-dark">{{ session.get('user') }}</strong>{% endif %}
+                    {% if session.get('user') %} &bull; Pencetak: <strong class="text-dark">{{ session.get('user') }}</strong>{% endif %}
                 </div>
             </div>
 
@@ -331,17 +352,17 @@
                 <table class="table table-bordered table-rapor align-middle text-center">
                     <thead>
                         <tr>
-                            <th width="5%">No</th>
-                            <th width="14%">NISN / ID</th>
-                            <th width="25%" class="text-start">Nama Lengkap Murid</th>
-                            <th width="9%">Kelas</th>
-                            <th width="15%">Predikat Tahsin</th>
-                            <th width="15%">Predikat Tahfidz</th>
-                            <th width="17%">Predikat Akhir & Status</th>
+                            <th style="width: 5%;">No</th>
+                            <th style="width: 14%;">NISN / ID</th>
+                            <th style="width: 25%;" class="text-start">Nama Lengkap Murid</th>
+                            <th style="width: 9%;">Kelas</th>
+                            <th style="width: 15%;">Predikat Tahsin</th>
+                            <th style="width: 15%;">Predikat Tahfidz</th>
+                            <th style="width: 17%;">Predikat Akhir &amp; Status</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% for s in siswa_list|default([]) %}
+                        {% for s in safe_siswa_list %}
                         {% set is_lulus = (s.status_kelulusan_rata_rata == 'Lulus') %}
                         {% set is_gagal = (s.status_kelulusan_rata_rata == 'Tidak Lulus') %}
                         <tr>
@@ -376,13 +397,13 @@
                             <td>
                                 {% if s.grade_rata_rata and s.grade_rata_rata != '-' %}
                                     <span class="grade-pill {{ 'grade-pass' if is_lulus else 'grade-fail' }}">
-                                        Grade {{ s.grade_rata_rata }} • {{ 'LULUS' if is_lulus else 'BIMBINGAN' }}
+                                        Grade {{ s.grade_rata_rata }} &bull; {{ 'LULUS' if is_lulus else 'BIMBINGAN' }}
                                     </span>
                                     {% if s.predikat_rata_rata_desc is defined and s.predikat_rata_rata_desc %}
                                         <div class="text-muted mt-1" style="font-size: 0.68rem;">
                                             {{ s.predikat_rata_rata_desc }}
-                                            {% if s.jumlah_c is defined and s.jumlah_c >= 5 %}
-                                                <span class="text-danger fw-bold">({{ s.jumlah_c }}x C)</span>
+                                            {% if s.jumlah_c is defined and s.jumlah_c >= 4 %}
+                                                <span class="text-danger fw-bold">({{ s.jumlah_c }}&times; C)</span>
                                             {% endif %}
                                         </div>
                                     {% endif %}
@@ -403,10 +424,10 @@
             <!-- KETERANGAN STANDAR PREDIKAT -->
             <div class="p-3 bg-light rounded-3 border mb-4" style="font-size: 0.72rem; line-height: 1.5;">
                 <strong>Keterangan Standar Predikat Metode Ummi:</strong>
-                <span class="ms-1"><strong>Grade A</strong> = Sangat Baik / Mumtaz (Lulus)</span> •
-                <span><strong>Grade B+</strong> = Baik Sekali / Jayyid Jiddan (Lulus)</span> •
-                <span><strong>Grade B</strong> = Baik / Jayyid (Lulus)</span> •
-                <span><strong>Grade C</strong> = Cukup / Maqbul (Perlu Bimbingan & Muroja'ah; otomatis Tidak Lulus jika mendapat ≥5x Grade C)</span>
+                <span class="ms-1"><strong>Grade A</strong> = Sangat Baik / Mumtaz (Lulus)</span> &bull;
+                <span><strong>Grade B+</strong> = Baik Sekali / Jayyid Jiddan (Lulus)</span> &bull;
+                <span><strong>Grade B</strong> = Baik / Jayyid (Lulus)</span> &bull;
+                <span><strong>Grade C</strong> = Cukup / Maqbul (Perlu Bimbingan &amp; Muroja'ah; otomatis Tidak Lulus jika mendapat 4&times; Grade C)</span>
             </div>
 
             <!-- AREA TANDA TANGAN -->
@@ -438,10 +459,12 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </main>
     </div>
 
     <script>
+        'use strict';
+
         function perbaruiWaktuCetak() {
             const now = new Date();
             const days = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];

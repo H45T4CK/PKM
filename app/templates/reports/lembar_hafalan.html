@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Rapor Capaian Tahsin & Tahfidz - {{ siswa.nama }}</title>
+    <title>Rapor Capaian Tahsin &amp; Tahfidz - {{ siswa.nama }}</title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -22,6 +22,10 @@
             color: #0f172a;
             -webkit-print-color-adjust: exact !important;
             print-color-adjust: exact !important;
+        }
+
+        .fw-extrabold {
+            font-weight: 800 !important;
         }
 
         .page-wrapper {
@@ -57,7 +61,8 @@
 
         .kop-logo {
             height: 74px;
-            width: auto;
+            width: 74px;
+            object-fit: contain;
             flex-shrink: 0;
         }
 
@@ -143,6 +148,7 @@
         /* GARIS TANDA TANGAN RESPONSIF */
         .ttd-area {
             page-break-inside: avoid;
+            break-inside: avoid;
         }
         .ttd-space {
             height: 64px;
@@ -186,6 +192,9 @@
         }
 
         @media (max-width: 575.98px) {
+            .action-bar-buttons {
+                width: 100%;
+            }
             .cetak-box {
                 padding: 20px 16px;
                 border-radius: 14px;
@@ -195,6 +204,7 @@
             }
             .kop-logo {
                 height: 54px;
+                width: 54px;
             }
             .kop-school-title {
                 font-size: 1rem !important;
@@ -231,6 +241,17 @@
             .table-rapor {
                 min-width: 100% !important;
             }
+            .table-rapor thead {
+                display: table-header-group;
+            }
+            .table-rapor tr {
+                page-break-inside: avoid;
+                break-inside: avoid;
+            }
+            .section-heading-print {
+                page-break-after: avoid;
+                break-after: avoid;
+            }
             .cetak-box {
                 box-shadow: none !important;
                 border: none !important;
@@ -258,45 +279,51 @@
                 </span>
                 <small class="text-muted d-none d-md-inline">Pilih <strong>"Save as PDF"</strong> untuk menyimpan berkas rapor ananda.</small>
             </div>
-            <div class="d-flex gap-2 w-100 w-sm-auto justify-content-end">
-                <button onclick="cetakDokumen()" class="btn btn-success btn-sm rounded-pill px-3 py-2 fw-bold shadow-sm flex-fill flex-sm-grow-0">
+            <div class="d-flex gap-2 justify-content-end action-bar-buttons">
+                <button type="button" onclick="cetakDokumen()" class="btn btn-success btn-sm rounded-pill px-3 py-2 fw-bold shadow-sm flex-fill flex-sm-grow-0">
                     <i class="bi bi-printer-fill me-1"></i> Cetak / Simpan PDF
                 </button>
-                <button onclick="window.close()" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2 fw-semibold">
+                <button type="button" onclick="window.close()" class="btn btn-outline-secondary btn-sm rounded-pill px-3 py-2 fw-semibold">
                     Tutup
                 </button>
             </div>
         </div>
 
-        <div class="cetak-box">
+        {% set safe_tahsin = siswa.tahsin or [] %}
+        {% set safe_tahfidz = siswa.tahfidz or [] %}
+
+        <main class="cetak-box">
             <!-- HEADER KOP SURAT RESMI -->
-            <div class="kop-surat d-flex align-items-center justify-content-between gap-3">
+            <header class="kop-surat d-flex align-items-center justify-content-between gap-3">
                 <div class="d-flex align-items-center gap-2 gap-sm-3">
-                    <img src="{{ url_for('static', filename='img/logo-sdit.png') }}" alt="Logo SDIT" class="rounded-3 kop-logo" onerror="this.src='https://placehold.co/80x80/059669/ffffff?text=SDIT'">
+                    <img src="{{ url_for('static', filename='img/logo-sdit.png') }}"
+                         alt="Logo SDIT Bina Mulia"
+                         class="rounded-3 kop-logo"
+                         onerror="this.onerror=null;this.src='data:image/svg+xml;utf8,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2280%22 height=%2280%22 viewBox=%220 0 80 80%22%3E%3Crect width=%2280%22 height=%2280%22 rx=%2214%22 fill=%22%23059669%22/%3E%3Ctext x=%2250%25%22 y=%2254%25%22 dominant-baseline=%22middle%22 text-anchor=%22middle%22 fill=%22%23ffffff%22 font-family=%22sans-serif%22 font-weight=%22bold%22 font-size=%2222%22%3ESDIT%3C/text%3E%3C/svg%3E';">
                     <div>
                         <div class="text-uppercase fw-bold text-success kop-sub-title" style="font-size: 0.74rem; letter-spacing: 0.8px;">Yayasan Pendidikan Islam Bina Mulia</div>
-                        <h4 class="fw-extrabold text-dark mb-0 kop-school-title" style="letter-spacing: -0.3px;">SD ISLAM TERPADU (SDIT) BINA MULIA</h4>
-                        <p class="text-muted small mb-0 kop-sub-title">Pasir Putih, Kec. Sawangan, Kota Depok, Jawa Barat • Kurikulum Al-Qur'an Metode Ummi</p>
+                        <h1 class="h4 fw-extrabold text-dark mb-0 kop-school-title" style="letter-spacing: -0.3px;">SD ISLAM TERPADU (SDIT) BINA MULIA</h1>
+                        <p class="text-muted small mb-0 kop-sub-title">Pasir Putih, Kec. Sawangan, Kota Depok, Jawa Barat &bull; Kurikulum Al-Qur'an Metode Ummi</p>
                     </div>
                 </div>
                 <div class="text-end d-none d-md-block flex-shrink-0">
                     <span class="badge bg-success text-white px-3 py-1 rounded-pill fw-bold" style="font-size: 0.72rem;">RAPOR AL-QUR'AN</span>
                     <div class="small text-muted mt-1">{{ tahun_ajaran or '2026/2027' }} ({{ semester or 'Ganjil' }})</div>
                 </div>
-            </div>
+            </header>
 
             <!-- JUDUL RAPOR & DETAIL WAKTU CETAK -->
             <div class="text-center mb-3">
-                <h5 class="fw-extrabold text-dark text-uppercase mb-1" style="letter-spacing: 0.5px; font-size: clamp(0.95rem, 3.5vw, 1.15rem);">
-                    LEMBAR LAPORAN CAPAIAN TAHSIN & TAHFIDZ AL-QUR'AN
-                </h5>
+                <h2 class="h5 fw-extrabold text-dark text-uppercase mb-1" style="letter-spacing: 0.5px; font-size: clamp(0.95rem, 3.5vw, 1.15rem);">
+                    LEMBAR LAPORAN CAPAIAN TAHSIN &amp; TAHFIDZ AL-QUR'AN
+                </h2>
                 <div class="text-muted small fw-semibold">
                     {{ tahun_ajaran_full or 'Tahun Ajaran ' ~ (tahun_ajaran or '2026/2027') ~ ' – Semester ' ~ (semester or 'Ganjil') }}
                 </div>
                 <div class="print-meta-pill">
                     <i class="bi bi-clock-history text-success me-1"></i>Dicetak:
-                    <strong class="text-dark waktu-cetak-detail">{{ waktu_cetak if waktu_cetak is defined and waktu_cetak else (tanggal|date_dmy if tanggal is defined and tanggal else '-') }}</strong>
-                    {% if session.get('user') %} • Pencetak: <strong class="text-dark">{{ session.get('user') }}</strong>{% endif %}
+                    <strong class="text-dark waktu-cetak-detail">{{ waktu_cetak if waktu_cetak is defined and waktu_cetak else (tanggal|date_dmy if tanggal is defined else '-') }}</strong>
+                    {% if session.get('user') %} &bull; Pencetak: <strong class="text-dark">{{ session.get('user') }}</strong>{% endif %}
                 </div>
             </div>
 
@@ -307,8 +334,8 @@
                     <div class="col-12 col-md-6">
                         <table class="table table-borderless table-sm identitas-table mb-0">
                             <tr>
-                                <td width="38%" class="text-muted fw-semibold">Nama Lengkap</td>
-                                <td width="4%">:</td>
+                                <td style="width: 38%;" class="text-muted fw-semibold">Nama Lengkap</td>
+                                <td style="width: 4%;">:</td>
                                 <td class="fw-extrabold text-dark">{{ siswa.nama }}</td>
                             </tr>
                             <tr>
@@ -326,8 +353,8 @@
                     <div class="col-12 col-md-6">
                         <table class="table table-borderless table-sm identitas-table mb-0">
                             <tr>
-                                <td width="38%" class="text-muted fw-semibold">Predikat Tahsin</td>
-                                <td width="4%">:</td>
+                                <td style="width: 38%;" class="text-muted fw-semibold">Predikat Tahsin</td>
+                                <td style="width: 4%;">:</td>
                                 <td class="fw-bold text-info">
                                     {{ 'Grade ' + siswa.grade_tahsin if siswa.grade_tahsin != '-' else 'Belum Dinilai' }}
                                     {% if siswa.predikat_tahsin_desc is defined and siswa.grade_tahsin != '-' %}
@@ -351,11 +378,11 @@
                                 <td>
                                     {% if siswa.grade_rata_rata and siswa.grade_rata_rata != '-' %}
                                         <span class="grade-pill {{ 'grade-pass' if is_lulus_akhir else 'grade-fail' }}">
-                                            Grade {{ siswa.grade_rata_rata }} • {{ 'LULUS' if is_lulus_akhir else 'PERLU BIMBINGAN' }}
+                                            Grade {{ siswa.grade_rata_rata }} &bull; {{ 'LULUS' if is_lulus_akhir else 'PERLU BIMBINGAN' }}
                                         </span>
-                                        {% if siswa.jumlah_c is defined and siswa.jumlah_c >= 5 %}
+                                        {% if siswa.jumlah_c is defined and siswa.jumlah_c >= 4 %}
                                             <div class="text-danger fw-bold mt-1" style="font-size: 0.7rem;">
-                                                Akumulasi {{ siswa.jumlah_c }}x Grade C
+                                                Akumulasi {{ siswa.jumlah_c }}&times; Grade C
                                             </div>
                                         {% endif %}
                                     {% else %}
@@ -369,28 +396,28 @@
             </div>
 
             <!-- 1. TABEL RIWAYAT & EVALUASI TAHSIN -->
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-2">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-2 section-heading-print">
                 <h6 class="fw-extrabold text-dark mb-0" style="font-size: 0.92rem;">
-                    <i class="bi bi-book-half text-info me-1"></i> 1. Riwayat Capaian & Evaluasi Tahsin (Bacaan Al-Qur'an)
+                    <i class="bi bi-book-half text-info me-1"></i> 1. Riwayat Capaian &amp; Evaluasi Tahsin (Bacaan Al-Qur'an)
                 </h6>
                 <span class="badge bg-info bg-opacity-10 text-info border border-info border-opacity-25 rounded-pill">
-                    Total {{ siswa.tahsin|default([])|length }} Setoran
+                    Total {{ safe_tahsin|length }} Setoran
                 </span>
             </div>
             <div class="table-responsive mb-4">
                 <table class="table table-bordered table-rapor table-tahsin align-middle text-center">
                     <thead>
                         <tr>
-                            <th width="5%">No</th>
-                            <th width="13%">Tanggal</th>
-                            <th width="26%" class="text-start">Materi / Jilid / Halaman</th>
-                            <th width="13%">Predikat</th>
-                            <th width="13%">Status</th>
-                            <th width="30%" class="text-start">Catatan Tajwid & Makhraj Guru</th>
+                            <th style="width: 5%;">No</th>
+                            <th style="width: 13%;">Tanggal</th>
+                            <th style="width: 26%;" class="text-start">Materi / Jilid / Halaman</th>
+                            <th style="width: 13%;">Predikat</th>
+                            <th style="width: 13%;">Status</th>
+                            <th style="width: 30%;" class="text-start">Catatan Tajwid &amp; Makhraj Guru</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% for t in siswa.tahsin|default([]) %}
+                        {% for t in safe_tahsin %}
                         {% set t_grade = (t.grade or 'A')|upper %}
                         {% set is_lulus = (t_grade in ['A', 'B+', 'B']) %}
                         <tr>
@@ -419,28 +446,28 @@
             </div>
 
             <!-- 2. TABEL RIWAYAT & EVALUASI TAHFIDZ -->
-            <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-2">
+            <div class="d-flex flex-wrap align-items-center justify-content-between gap-1 mb-2 section-heading-print">
                 <h6 class="fw-extrabold text-dark mb-0" style="font-size: 0.92rem;">
-                    <i class="bi bi-journal-bookmark-fill text-success me-1"></i> 2. Riwayat Capaian & Setoran Tahfidz (Hafalan Al-Qur'an)
+                    <i class="bi bi-journal-bookmark-fill text-success me-1"></i> 2. Riwayat Capaian &amp; Setoran Tahfidz (Hafalan Al-Qur'an)
                 </h6>
                 <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill">
-                    Total {{ siswa.tahfidz|default([])|length }} Setoran
+                    Total {{ safe_tahfidz|length }} Setoran
                 </span>
             </div>
             <div class="table-responsive mb-3">
                 <table class="table table-bordered table-rapor table-tahfidz align-middle text-center">
                     <thead>
                         <tr>
-                            <th width="5%">No</th>
-                            <th width="13%">Tanggal</th>
-                            <th width="26%" class="text-start">Capaian Hafalan (Surah / Ayat)</th>
-                            <th width="13%">Predikat</th>
-                            <th width="13%">Status</th>
-                            <th width="30%" class="text-start">Catatan Kelancaran & Mutqin Guru</th>
+                            <th style="width: 5%;">No</th>
+                            <th style="width: 13%;">Tanggal</th>
+                            <th style="width: 26%;" class="text-start">Capaian Hafalan (Surah / Ayat)</th>
+                            <th style="width: 13%;">Predikat</th>
+                            <th style="width: 13%;">Status</th>
+                            <th style="width: 30%;" class="text-start">Catatan Kelancaran &amp; Mutqin Guru</th>
                         </tr>
                     </thead>
                     <tbody>
-                        {% for f in siswa.tahfidz|default([]) %}
+                        {% for f in safe_tahfidz %}
                         {% set f_grade = (f.grade or 'A')|upper %}
                         {% set is_lulus = (f_grade in ['A', 'B+', 'B']) %}
                         <tr>
@@ -471,10 +498,10 @@
             <!-- KETERANGAN STANDAR PREDIKAT -->
             <div class="p-3 bg-light rounded-3 border mb-4" style="font-size: 0.72rem; line-height: 1.5;">
                 <strong>Keterangan Standar Predikat Metode Ummi:</strong>
-                <span class="ms-1"><strong>Grade A</strong> = Sangat Baik / Mumtaz (Lulus)</span> •
-                <span><strong>Grade B+</strong> = Baik Sekali / Jayyid Jiddan (Lulus)</span> •
-                <span><strong>Grade B</strong> = Baik / Jayyid (Lulus)</span> •
-                <span><strong>Grade C</strong> = Cukup / Maqbul (Perlu Bimbingan & Muroja'ah; otomatis Tidak Lulus jika mendapat ≥5x Grade C)</span>
+                <span class="ms-1"><strong>Grade A</strong> = Sangat Baik / Mumtaz (Lulus)</span> &bull;
+                <span><strong>Grade B+</strong> = Baik Sekali / Jayyid Jiddan (Lulus)</span> &bull;
+                <span><strong>Grade B</strong> = Baik / Jayyid (Lulus)</span> &bull;
+                <span><strong>Grade C</strong> = Cukup / Maqbul (Perlu Bimbingan &amp; Muroja'ah; otomatis Tidak Lulus jika mendapat 4&times; Grade C)</span>
             </div>
 
             <!-- AREA TANDA TANGAN -->
@@ -507,10 +534,12 @@
                     </div>
                 </div>
             </div>
-        </div>
+        </main>
     </div>
 
     <script>
+        'use strict';
+
         function perbaruiWaktuCetak() {
             const now = new Date();
             const days = ['Ahad', 'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'];

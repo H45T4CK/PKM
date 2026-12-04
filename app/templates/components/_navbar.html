@@ -1,10 +1,18 @@
-<nav class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-2 mb-4">
+<nav class="navbar navbar-expand-lg navbar-dark navbar-custom sticky-top py-2 mb-4" aria-label="Navigasi Utama">
     <div class="container-fluid px-3 px-lg-4 flex-nowrap gap-2">
         <a class="navbar-brand d-flex align-items-center gap-2 gap-sm-3 fw-bold me-0 flex-grow-1 flex-xl-grow-0" style="min-width: 0;" href="#">
-            <img src="{{ url_for('static', filename='img/logo-sdit.png') }}" height="40" class="bg-white p-1 rounded-3 shadow-sm flex-shrink-0" alt="Logo SDIT" onerror="this.src='https://placehold.co/80x80/059669/ffffff?text=SDIT'">
+            <img
+                src="{{ url_for('static', filename='img/logo-sdit.png') }}"
+                width="40"
+                height="40"
+                class="bg-white p-1 rounded-3 shadow-sm flex-shrink-0 object-fit-contain"
+                alt="Logo SDIT Bina Mulia"
+                onerror="this.onerror=null;this.src='https://placehold.co/80x80/059669/ffffff?text=SDIT';">
             <div style="min-width: 0;">
-                <div class="fs-5 lh-1 text-white fw-extrabold tracking-tight navbar-brand-title text-truncate">SDIT BINA MULIA</div>
-                <small class="text-white-50 d-block text-truncate navbar-brand-sub" style="font-size: 0.72rem; letter-spacing: 0.3px;">
+                <div class="fs-5 lh-1 text-white fw-bold navbar-brand-title text-truncate" style="letter-spacing: -0.02em;">
+                    SDIT BINA MULIA
+                </div>
+                <small class="text-white-50 d-block text-truncate navbar-brand-sub" style="font-size: 0.72rem; letter-spacing: 0.02em;">
                     {{ nav_subtitle or 'Portal Evaluasi, Tahsin & Tahfidz' }}
                 </small>
             </div>
@@ -12,20 +20,35 @@
 
         <!-- Header Jam Realtime & Cuaca Sawangan (Desktop) -->
         <div class="d-none d-xl-flex align-items-center gap-2 mx-auto">
-            <div class="widget-chip d-flex align-items-center gap-2" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#modalKalender" title="Klik untuk membuka Kalender Interaktif">
+            <button
+                type="button"
+                class="widget-chip d-flex align-items-center gap-2 border-0 text-start"
+                data-bs-toggle="modal"
+                data-bs-target="#modalKalender"
+                aria-label="Buka Kalender Interaktif"
+                title="Klik untuk membuka Kalender Interaktif">
                 <i class="bi bi-clock-history text-warning"></i>
                 <span id="liveClock" class="fw-semibold">Memuat waktu...</span>
                 <i class="bi bi-chevron-down chevron-arrow text-warning ms-1"></i>
-            </div>
+            </button>
 
-            <div id="desktopWeatherChip" class="widget-chip weather-animated-chip weather-theme-sunny-day d-flex align-items-center gap-2" style="cursor: pointer;" data-bs-toggle="modal" data-bs-target="#modalDetailCuaca" title="Klik untuk melihat Rincian Cuaca Sawangan">
+            <button
+                type="button"
+                id="desktopWeatherChip"
+                class="widget-chip weather-animated-chip weather-theme-sunny-day d-flex align-items-center gap-2 border-0 text-start"
+                data-bs-toggle="modal"
+                data-bs-target="#modalDetailCuaca"
+                aria-label="Lihat Rincian Cuaca Sawangan"
+                title="Klik untuk melihat Rincian Cuaca Sawangan">
                 <span id="desktopWeatherSky" class="weather-sky-scene chip-sky" aria-hidden="true"></span>
                 <span id="weatherIcon" class="weather-chip-content"><i class="bi bi-sun-fill text-warning"></i></span>
                 <span id="weatherTemp" class="fw-bold text-white weather-chip-content">--°C</span>
                 <span id="weatherDesc" class="badge weather-pill-badge rounded-pill px-2 weather-chip-content" style="font-size: 0.68rem;">Memuat...</span>
-                <small class="text-white text-opacity-90 ms-1 weather-chip-content" style="font-size: 0.72rem;"><i class="bi bi-geo-alt-fill text-warning me-1"></i>Sawangan</small>
+                <small class="text-white opacity-90 ms-1 weather-chip-content" style="font-size: 0.72rem;">
+                    <i class="bi bi-geo-alt-fill text-warning me-1"></i>Sawangan
+                </small>
                 <i class="bi bi-chevron-down chevron-arrow text-white ms-1 weather-chip-content"></i>
-            </div>
+            </button>
         </div>
 
         <!-- Profile & Logout -->

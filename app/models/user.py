@@ -1,6 +1,7 @@
 from werkzeug.security import generate_password_hash, check_password_hash
 from app import db
 
+
 class User(db.Model):
     __tablename__ = 'user'
     id = db.Column(db.Integer, primary_key=True)
@@ -17,9 +18,26 @@ class User(db.Model):
         self.password = generate_password_hash(plain_password)
 
     def check_password(self, plain_password):
-        if not self.password.startswith('pbkdf2:') and not self.password.startswith('scrypt:'):
-            return self.password == plain_password
+        if not self.password or not plain_password:
+            return False
+
+        # Kompatibilitas password lama yang belum ter-hash, otomatis di-upgrade saat login
+        if not self.password.startswith(('pbkdf2:', 'scrypt:')):
+            if self.password == plain_password:
+                self.set_password(plain_password)
+                db.session.commit()
+                return True
+            return False
+
         return check_password_hash(self.password, plain_password)
+
+    def uses_default_password(self, defaults=('admin', 'admin123')):
+        """Mengecek apakah akun masih memakai sandi bawaan (untuk pengingat keamanan admin)."""
+        if not self.password:
+            return True
+        if not self.password.startswith(('pbkdf2:', 'scrypt:')):
+            return self.password in defaults
+        return any(check_password_hash(self.password, d) for d in defaults)
 
     def to_dict(self):
         return {
@@ -50,8 +68,8 @@ class AppSetting(db.Model):
     def set_val(cls, key_name, val_name):
         item = cls.query.filter_by(key=key_name).first()
         if not item:
-            item = cls(key=key_name, value=val_name)
+            item = cls(key=key_name, value=str(val_name))
             db.session.add(item)
         else:
-            item.value = val_name
+            item.value = str(val_name)
         db.session.commit()

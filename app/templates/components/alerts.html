@@ -3,14 +3,14 @@
     /* Container Toast di Pojok Kanan Atas */
     #toastContainerCustom {
         position: fixed;
-        top: 24px;
-        right: 24px;
+        top: 20px;
+        right: 20px;
         z-index: 99999;
         display: flex;
         flex-direction: column;
-        gap: 12px;
-        max-width: 420px;
-        width: calc(100% - 48px);
+        gap: 10px;
+        max-width: 410px;
+        width: calc(100% - 40px);
         pointer-events: none;
     }
 
@@ -22,17 +22,17 @@
         -webkit-backdrop-filter: blur(16px);
         border: 1px solid rgba(255, 255, 255, 0.14);
         border-radius: 16px;
-        padding: 16px 18px;
+        padding: 15px 18px;
         color: #ffffff;
         box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.05);
         display: flex;
         align-items: flex-start;
-        gap: 14px;
+        gap: 13px;
         position: relative;
         overflow: hidden;
         transform: translateX(120%);
         opacity: 0;
-        transition: transform 0.4s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.4s ease;
+        transition: transform 0.35s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.35s ease;
         font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     }
 
@@ -48,13 +48,13 @@
 
     /* Icon Badge Wrapper */
     .toast-icon-box {
-        width: 38px;
-        height: 38px;
-        border-radius: 12px;
+        width: 36px;
+        height: 36px;
+        border-radius: 11px;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.25rem;
+        font-size: 1.2rem;
         flex-shrink: 0;
         box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.2);
     }
@@ -85,30 +85,32 @@
     /* Content Teks */
     .toast-content-box {
         flex-grow: 1;
-        padding-right: 18px;
+        min-width: 0;
+        padding-right: 20px;
     }
     .toast-title-text {
         font-weight: 700;
-        font-size: 0.92rem;
-        letter-spacing: -0.2px;
+        font-size: 0.9rem;
+        letter-spacing: -0.01em;
         margin-bottom: 2px;
         color: #f8fafc;
     }
     .toast-message-text {
-        font-size: 0.82rem;
+        font-size: 0.81rem;
         color: #cbd5e1;
         line-height: 1.45;
+        word-break: break-word;
     }
 
     /* Tombol Close x */
     .toast-close-btn {
         position: absolute;
-        top: 14px;
-        right: 14px;
+        top: 12px;
+        right: 12px;
         background: transparent;
         border: none;
-        color: #64748b;
-        font-size: 1.1rem;
+        color: #94a3b8;
+        font-size: 1rem;
         cursor: pointer;
         line-height: 1;
         padding: 4px;
@@ -117,7 +119,7 @@
     }
     .toast-close-btn:hover {
         color: #ffffff;
-        background: rgba(255, 255, 255, 0.1);
+        background: rgba(255, 255, 255, 0.12);
     }
 
     /* Dynamic Progress Bar */
@@ -275,53 +277,78 @@
 </style>
 
 <!-- Container Penampung Toast -->
-<div id="toastContainerCustom"></div>
+<div id="toastContainerCustom" aria-live="polite" aria-atomic="true"></div>
 
 <script>
+    'use strict';
+
+    function escapeAlertHtml(str) {
+        return String(str ?? '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+
     // 1. Fungsi Utama Memunculkan Custom Glassmorphic Toast
     function showCustomToast(type, title, message, duration = 4500) {
         const container = document.getElementById('toastContainerCustom');
         if (!container) return;
 
+        const safeType = ['success', 'danger', 'error', 'warning', 'info'].includes(type) ? type : 'info';
         let iconClass = 'bi-info-circle-fill';
-        if (type === 'success') iconClass = 'bi-check-circle-fill';
-        else if (type === 'danger' || type === 'error') iconClass = 'bi-exclamation-triangle-fill';
-        else if (type === 'warning') iconClass = 'bi-exclamation-circle-fill';
+        if (safeType === 'success') iconClass = 'bi-check-circle-fill';
+        else if (safeType === 'danger' || safeType === 'error') iconClass = 'bi-exclamation-triangle-fill';
+        else if (safeType === 'warning') iconClass = 'bi-exclamation-circle-fill';
+
+        // Batasi maksimal 4 toast aktif agar tampilan tetap rapi
+        while (container.children.length >= 4) {
+            dismissCustomToast(container.firstElementChild);
+        }
 
         const toast = document.createElement('div');
-        toast.className = `toast-card-modern ${type}`;
+        toast.className = `toast-card-modern ${safeType}`;
+        toast.setAttribute('role', safeType === 'danger' || safeType === 'error' ? 'alert' : 'status');
 
         toast.innerHTML = `
             <div class="toast-icon-box">
                 <i class="bi ${iconClass}"></i>
             </div>
             <div class="toast-content-box">
-                <div class="toast-title-text">${title}</div>
-                <div class="toast-message-text">${message}</div>
+                <div class="toast-title-text">${escapeAlertHtml(title)}</div>
+                <div class="toast-message-text">${escapeAlertHtml(message)}</div>
             </div>
-            <button type="button" class="toast-close-btn" aria-label="Tutup">
+            <button type="button" class="toast-close-btn" aria-label="Tutup notifikasi">
                 <i class="bi bi-x-lg"></i>
             </button>
             <div class="toast-progress-bar" style="animation: toastProgressAnim ${duration}ms linear forwards;"></div>
         `;
 
-        toast.querySelector('.toast-close-btn').addEventListener('click', () => dismissCustomToast(toast));
+        toast.querySelector('.toast-close-btn')?.addEventListener('click', () => dismissCustomToast(toast));
         container.appendChild(toast);
 
         requestAnimationFrame(() => {
             setTimeout(() => toast.classList.add('show'), 20);
         });
 
-        let timer = setTimeout(() => dismissCustomToast(toast), duration);
+        let remainingMs = duration;
+        let startedAt = Date.now();
+        let timer = setTimeout(() => dismissCustomToast(toast), remainingMs);
 
         toast.addEventListener('mouseenter', () => {
             const pb = toast.querySelector('.toast-progress-bar');
             if (pb) pb.style.animationPlayState = 'paused';
             clearTimeout(timer);
+            remainingMs = Math.max(800, remainingMs - (Date.now() - startedAt));
         });
 
         toast.addEventListener('mouseleave', () => {
-            timer = setTimeout(() => dismissCustomToast(toast), 1800);
+            if (toast.classList.contains('hide')) return;
+            const pb = toast.querySelector('.toast-progress-bar');
+            if (pb) pb.style.animationPlayState = 'running';
+            startedAt = Date.now();
+            timer = setTimeout(() => dismissCustomToast(toast), remainingMs);
         });
     }
 
@@ -331,7 +358,7 @@
         toastEl.classList.add('hide');
         setTimeout(() => {
             if (toastEl.parentElement) toastEl.parentElement.removeChild(toastEl);
-        }, 400);
+        }, 360);
     }
 
     // 2. Fungsi Dialog Konfirmasi Glassmorphic Global
@@ -341,6 +368,7 @@
         confirmText = 'Ya, Lanjutkan',
         cancelText = 'Batal',
         type = 'danger',
+        allowHtml = true,
         onConfirm = null
     }) {
         const backdrop = document.createElement('div');
@@ -360,19 +388,21 @@
             btnVariant = 'custom-confirm-btn-info';
         }
 
+        const renderedMessage = allowHtml ? String(message ?? '') : escapeAlertHtml(message);
+
         backdrop.innerHTML = `
             <div class="custom-confirm-card" role="dialog" aria-modal="true">
                 <div class="custom-confirm-icon ${iconVariant}">
                     <i class="bi ${iconClass}"></i>
                 </div>
-                <h5 class="custom-confirm-title">${title}</h5>
-                <p class="custom-confirm-msg">${message}</p>
+                <h5 class="custom-confirm-title">${escapeAlertHtml(title)}</h5>
+                <p class="custom-confirm-msg">${renderedMessage}</p>
                 <div class="custom-confirm-actions">
-                    <button type="button" class="custom-confirm-btn custom-confirm-btn-cancel" id="btnCancelCustomConfirm">
-                        ${cancelText}
+                    <button type="button" class="custom-confirm-btn custom-confirm-btn-cancel" data-confirm-cancel-btn>
+                        ${escapeAlertHtml(cancelText)}
                     </button>
-                    <button type="button" class="custom-confirm-btn ${btnVariant}" id="btnOkCustomConfirm">
-                        ${confirmText}
+                    <button type="button" class="custom-confirm-btn ${btnVariant}" data-confirm-ok-btn>
+                        ${escapeAlertHtml(confirmText)}
                     </button>
                 </div>
             </div>
@@ -380,6 +410,10 @@
 
         document.body.appendChild(backdrop);
         requestAnimationFrame(() => backdrop.classList.add('show'));
+
+        const cancelBtn = backdrop.querySelector('[data-confirm-cancel-btn]');
+        const okBtn = backdrop.querySelector('[data-confirm-ok-btn]');
+        cancelBtn?.focus();
 
         const escHandler = (e) => {
             if (e.key === 'Escape') closeModal();
@@ -395,11 +429,11 @@
 
         document.addEventListener('keydown', escHandler);
 
-        backdrop.querySelector('#btnCancelCustomConfirm').addEventListener('click', closeModal);
+        cancelBtn?.addEventListener('click', closeModal);
         backdrop.addEventListener('click', (e) => {
             if (e.target === backdrop) closeModal();
         });
-        backdrop.querySelector('#btnOkCustomConfirm').addEventListener('click', () => {
+        okBtn?.addEventListener('click', () => {
             closeModal();
             if (typeof onConfirm === 'function') onConfirm();
         });
@@ -425,6 +459,7 @@
             confirmText,
             cancelText,
             type,
+            allowHtml: false,
             onConfirm: () => {
                 if (href && href !== '#') {
                     window.location.href = href;
@@ -451,7 +486,15 @@
             confirmText,
             cancelText,
             type,
+            allowHtml: false,
             onConfirm: () => {
+                if (submitter && submitter.name) {
+                    const hiddenSubmitter = document.createElement('input');
+                    hiddenSubmitter.type = 'hidden';
+                    hiddenSubmitter.name = submitter.name;
+                    hiddenSubmitter.value = submitter.value;
+                    form.appendChild(hiddenSubmitter);
+                }
                 HTMLFormElement.prototype.submit.call(form);
             }
         });

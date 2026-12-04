@@ -1,6 +1,12 @@
-document.addEventListener("DOMContentLoaded", function () {
+'use strict';
+
+document.addEventListener('DOMContentLoaded', function () {
     const resetModal = document.getElementById('modalResetDataAdmin');
     if (resetModal) {
+        resetModal.addEventListener('shown.bs.modal', function () {
+            document.getElementById('inputKonfirmasiHapus')?.focus();
+        });
+
         resetModal.addEventListener('hidden.bs.modal', function () {
             const input = document.getElementById('inputKonfirmasiHapus');
             if (input) {
@@ -11,23 +17,35 @@ document.addEventListener("DOMContentLoaded", function () {
     }
 });
 
+function setActiveFilterPill(btnElement) {
+    if (!btnElement) return;
+    btnElement.parentElement?.querySelectorAll('.filter-pill').forEach(btn => {
+        btn.classList.remove('active');
+    });
+    btnElement.classList.add('active');
+}
+
 /* ================= PILIH KELAS GURU ================= */
 function toggleClassInInput(inputId, classCode, btnElement) {
     const input = document.getElementById(inputId);
-    if (!input) return;
+    const normalizedCode = String(classCode || '').trim().toUpperCase();
+    if (!input || !normalizedCode) return;
 
     const curVal = input.value.trim();
-    const classes = curVal ? curVal.split(',').map(c => c.trim().toUpperCase()).filter(c => c && c !== '-') : [];
+    const parsedClasses = curVal
+        ? curVal.split(',').map(c => c.trim().toUpperCase()).filter(c => c && c !== '-')
+        : [];
+    const classes = Array.from(new Set(parsedClasses));
 
-    const idx = classes.indexOf(classCode);
-    if (idx > -1) {
-        classes.splice(idx, 1);
-        if (btnElement) btnElement.classList.remove('selected');
+    const idx = classes.indexOf(normalizedCode);
+    const isSelected = idx === -1;
+    if (isSelected) {
+        classes.push(normalizedCode);
     } else {
-        classes.push(classCode);
-        if (btnElement) btnElement.classList.add('selected');
+        classes.splice(idx, 1);
     }
 
+    btnElement?.classList.toggle('selected', isSelected);
     input.value = classes.join(', ');
 }
 
@@ -35,17 +53,20 @@ function toggleClassInInput(inputId, classCode, btnElement) {
 let activeGuruStatusFilter = 'all';
 
 function filterTabelGuru() {
-    const query = document.getElementById('searchGuruInput').value.toLowerCase().trim();
-    document.getElementById('clearSearchGuruBtn').classList.toggle('d-none', query === '');
+    const searchInput = document.getElementById('searchGuruInput');
+    const clearBtn = document.getElementById('clearSearchGuruBtn');
+    const query = (searchInput?.value || '').toLowerCase().trim();
+
+    clearBtn?.classList.toggle('d-none', query === '');
 
     const rows = document.querySelectorAll('.guru-row');
     let visibleCount = 0;
 
     rows.forEach(row => {
-        const nama = row.getAttribute('data-nama') || '';
-        const username = row.getAttribute('data-username') || '';
-        const kelas = row.getAttribute('data-kelas') || '';
-        const rowStatus = row.getAttribute('data-status');
+        const nama = (row.getAttribute('data-nama') || '').toLowerCase();
+        const username = (row.getAttribute('data-username') || '').toLowerCase();
+        const kelas = (row.getAttribute('data-kelas') || '').toLowerCase();
+        const rowStatus = row.getAttribute('data-status') || '';
 
         const matchQuery = nama.includes(query) || username.includes(query) || kelas.includes(query);
         const matchStatus = activeGuruStatusFilter === 'all' || rowStatus === activeGuruStatusFilter;
@@ -56,19 +77,21 @@ function filterTabelGuru() {
     });
 
     const noMatch = document.getElementById('noMatchGuruAlert');
-    if (noMatch) noMatch.classList.toggle('d-none', visibleCount > 0 || rows.length === 0);
+    if (noMatch) {
+        noMatch.classList.toggle('d-none', visibleCount > 0 || rows.length === 0);
+    }
 }
 
 function clearSearchGuru() {
     const input = document.getElementById('searchGuruInput');
+    if (!input) return;
     input.value = '';
     filterTabelGuru();
     input.focus();
 }
 
 function setFilterGuruStatus(status, btnElement) {
-    btnElement.parentElement?.querySelectorAll('.filter-pill').forEach(btn => btn.classList.remove('active'));
-    btnElement?.classList.add('active');
+    setActiveFilterPill(btnElement);
     activeGuruStatusFilter = status;
     filterTabelGuru();
 }
@@ -78,23 +101,29 @@ let activeSiswaStatusFilter = 'all';
 let activeSiswaLulusFilter = 'all';
 
 function filterTabelSiswaAdmin() {
-    const query = document.getElementById('searchSiswaInput').value.toLowerCase().trim();
-    const selectedKelas = document.getElementById('filterKelasSiswaSelect').value;
-    document.getElementById('clearSearchSiswaBtn').classList.toggle('d-none', query === '');
+    const searchInput = document.getElementById('searchSiswaInput');
+    const kelasSelect = document.getElementById('filterKelasSiswaSelect');
+    const clearBtn = document.getElementById('clearSearchSiswaBtn');
+
+    const query = (searchInput?.value || '').toLowerCase().trim();
+    const selectedKelas = (kelasSelect?.value || 'all').trim();
+
+    clearBtn?.classList.toggle('d-none', query === '');
 
     const rows = document.querySelectorAll('.siswa-admin-row');
     let visibleCount = 0;
 
     rows.forEach(row => {
-        const nama = row.getAttribute('data-nama') || '';
+        const nama = (row.getAttribute('data-nama') || '').toLowerCase();
         const nisn = (row.getAttribute('data-id') || '').toLowerCase();
-        const username = row.getAttribute('data-username') || '';
-        const kelas = row.getAttribute('data-kelas') || '';
-        const rowStatus = row.getAttribute('data-status');
-        const rowLulus = row.getAttribute('data-lulus');
+        const username = (row.getAttribute('data-username') || '').toLowerCase();
+        const kelasRaw = (row.getAttribute('data-kelas') || '').trim();
+        const kelasLower = kelasRaw.toLowerCase();
+        const rowStatus = row.getAttribute('data-status') || '';
+        const rowLulus = row.getAttribute('data-lulus') || '';
 
-        const matchQuery = nama.includes(query) || nisn.includes(query) || username.includes(query) || kelas.includes(query);
-        const matchKelas = selectedKelas === 'all' || kelas === selectedKelas;
+        const matchQuery = nama.includes(query) || nisn.includes(query) || username.includes(query) || kelasLower.includes(query);
+        const matchKelas = selectedKelas === 'all' || kelasRaw.toUpperCase() === selectedKelas.toUpperCase();
         const matchStatus = activeSiswaStatusFilter === 'all' || rowStatus === activeSiswaStatusFilter;
         const matchLulus = activeSiswaLulusFilter === 'all' || rowLulus === activeSiswaLulusFilter;
 
@@ -104,26 +133,27 @@ function filterTabelSiswaAdmin() {
     });
 
     const noMatch = document.getElementById('noMatchSiswaAlert');
-    if (noMatch) noMatch.classList.toggle('d-none', visibleCount > 0 || rows.length === 0);
+    if (noMatch) {
+        noMatch.classList.toggle('d-none', visibleCount > 0 || rows.length === 0);
+    }
 }
 
 function clearSearchSiswaAdmin() {
     const input = document.getElementById('searchSiswaInput');
+    if (!input) return;
     input.value = '';
     filterTabelSiswaAdmin();
     input.focus();
 }
 
 function setFilterSiswaStatus(status, btnElement) {
-    btnElement.parentElement?.querySelectorAll('.filter-pill').forEach(btn => btn.classList.remove('active'));
-    btnElement?.classList.add('active');
+    setActiveFilterPill(btnElement);
     activeSiswaStatusFilter = status;
     filterTabelSiswaAdmin();
 }
 
 function setFilterSiswaLulus(lulusStatus, btnElement) {
-    btnElement.parentElement?.querySelectorAll('.filter-pill').forEach(btn => btn.classList.remove('active'));
-    btnElement?.classList.add('active');
+    setActiveFilterPill(btnElement);
     activeSiswaLulusFilter = lulusStatus;
     filterTabelSiswaAdmin();
 }
@@ -136,7 +166,9 @@ function validasiKetikHapus() {
     if (!input) return;
 
     const isUnlocked = input.value.trim().toUpperCase() === 'HAPUS';
-    btns.forEach(btn => { btn.disabled = !isUnlocked; });
+    btns.forEach(btn => {
+        btn.disabled = !isUnlocked;
+    });
 
     if (badge) {
         badge.className = isUnlocked
@@ -149,13 +181,17 @@ function validasiKetikHapus() {
 }
 
 function syncKonfirmasiHapus(formEl) {
+    if (!formEl) return false;
     const input = document.getElementById('inputKonfirmasiHapus');
     const val = (input?.value || '').trim().toUpperCase();
     if (val !== 'HAPUS') {
         input?.focus();
         return false;
     }
+
     const hiddenInput = formEl.querySelector('input[name="konfirmasi"]');
-    if (hiddenInput) hiddenInput.value = val;
+    if (hiddenInput) {
+        hiddenInput.value = val;
+    }
     return true;
 }

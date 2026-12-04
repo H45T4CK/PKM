@@ -1,3 +1,4 @@
+from datetime import date, datetime
 from flask import Flask
 from flask_sqlalchemy import SQLAlchemy
 from flask.json.provider import DefaultJSONProvider
@@ -5,49 +6,81 @@ from app.config import Config
 
 db = SQLAlchemy()
 
+
 class CustomJSONProvider(DefaultJSONProvider):
     def default(self, obj):
         if hasattr(obj, 'to_dict') and callable(obj.to_dict):
             return obj.to_dict()
         return super().default(obj)
 
+
+def format_date_dmy(value):
+    """Format objek date, datetime, atau string tanggal menjadi DD-MM-YYYY."""
+    if not value:
+        return '-'
+    if isinstance(value, (datetime, date)):
+        return value.strftime('%d-%m-%Y')
+
+    text = str(value).strip()
+    if not text or text == '-':
+        return '-'
+
+    date_part = text.split(' ')[0].split('T')[0]
+    for fmt in ('%Y-%m-%d', '%d-%m-%Y', '%Y/%m/%d', '%d/%m/%Y'):
+        try:
+            return datetime.strptime(date_part, fmt).strftime('%d-%m-%Y')
+        except ValueError:
+            continue
+
+    return text
+
+
 def create_app():
     app = Flask(__name__)
     app.config.from_object(Config)
     app.json = CustomJSONProvider(app)
 
-    # Filter Jinja Tanggal Format DD/MM/YYYY
-    def date_dmy_filter(val):
-        if not val:
-            return "-"
-        val_str = str(val).strip()
-        if len(val_str) >= 10 and val_str[4] == '-' and val_str[7] == '-':
-            try:
-                y = val_str[0:4]
-                m = val_str[5:7]
-                d = val_str[8:10]
-                return f"{d}/{m}/{y}"
-            except Exception:
-                pass
-        return val_str
+    db.init_app(app)
 
-    app.jinja_env.filters['date_dmy'] = date_dmy_filter
+    # Registrasi filter kustom Jinja2
+    app.jinja_env.filters['date_dmy'] = format_date_dmy
 
-    # Context Processor: Tahun Ajaran & Semester Dinamis ke Seluruh Template
+    # Menyediakan Tahun Ajaran & Semester aktif ke seluruh template HTML
     @app.context_processor
     def inject_tahun_ajaran():
         from app.models.user import AppSetting
-        ta = AppSetting.get_val('tahun_ajaran', '2026/2027')
-        sem = AppSetting.get_val('semester', 'Ganjil')
+        ta, sem = '2026/2027', 'Ganjil'
+        try:
+            rows = AppSetting.query.filter(
+                AppSetting.key.in_(['tahun_ajaran', 'semester'])
+            ).all()
+            settings = {r.key: r.value for r in rows}
+            ta = settings.get('tahun_ajaran', ta)
+            sem = settings.get('semester', sem)
+        except Exception:
+            pass
+
         return dict(
             tahun_ajaran=ta,
             semester=sem,
             tahun_ajaran_full=f"Tahun Ajaran {ta} – Semester {sem}"
         )
 
-    db.init_app(app)
+    # Header keamanan HTTP ringan untuk perlindungan browser
+    @app.after_request
+    def add_security_headers(response):
+        response.headers.setdefault('X-Content-Type-Options', 'nosniff')
+        response.headers.setdefault('X-Frame-Options', 'SAMEORIGIN')
+        response.headers.setdefault('Referrer-Policy', 'strict-origin-when-cross-origin')
+        return response
 
-    # Register Blueprints
+    # Bersihkan transaksi database yang gagal agar tidak mengunci request berikutnya
+    @app.errorhandler(500)
+    def handle_internal_error(error):
+        db.session.rollback()
+        return "Terjadi kesalahan internal pada server. Silakan muat ulang halaman.", 500
+
+    # Registrasi seluruh Blueprint
     from app.routes.auth import auth_bp
     from app.routes.admin import admin_bp
     from app.routes.guru import guru_bp

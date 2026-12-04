@@ -1,4 +1,3 @@
-import re
 from app import db
 
 PREDIKAT_LABELS = {
@@ -8,6 +7,10 @@ PREDIKAT_LABELS = {
     'C': 'Perlu Bimbingan (Maqbul)',
     '-': 'Belum Dinilai'
 }
+
+GRADE_WEIGHTS = {'A': 4.0, 'B+': 3.0, 'B': 2.0, 'C': 1.0}
+GRADE_SCORES = {'A': 100, 'B+': 88, 'B': 78, 'C': 60}
+
 
 class Siswa(db.Model):
     __tablename__ = 'siswa'
@@ -28,9 +31,7 @@ class Siswa(db.Model):
 
     @property
     def ortu_username(self):
-        if self.ortu:
-            return self.ortu.username
-        return self.nama
+        return self.ortu.username if self.ortu else self.nama
 
     @staticmethod
     def get_predikat_desc(grade):
@@ -38,35 +39,38 @@ class Siswa(db.Model):
         return PREDIKAT_LABELS.get(g, 'Belum Dinilai')
 
     @staticmethod
-    def _extract_grades(records):
-        grades = []
-        for r in records:
-            g = getattr(r, 'grade', None)
-            if g:
-                grades.append(str(g).strip().upper())
-            elif getattr(r, 'nilai', None) is not None:
-                n = r.nilai
-                if n >= 90:
-                    grades.append('A')
-                elif n >= 80:
-                    grades.append('B+')
-                elif n >= 70:
-                    grades.append('B')
-                else:
-                    grades.append('C')
-        return grades
+    def _normalize_grade(rec):
+        g = getattr(rec, 'grade', None)
+        if g:
+            return str(g).strip().upper()
+        nilai = getattr(rec, 'nilai', None)
+        if nilai is not None:
+            if nilai >= 90:
+                return 'A'
+            if nilai >= 80:
+                return 'B+'
+            if nilai >= 70:
+                return 'B'
+            return 'C'
+        return 'B'
+
+    @classmethod
+    def _extract_grades(cls, records):
+        return [
+            cls._normalize_grade(r)
+            for r in records
+            if getattr(r, 'grade', None) or getattr(r, 'nilai', None) is not None
+        ]
 
     @classmethod
     def _calc_grade_from_records(cls, records):
-        GRADE_WEIGHTS = {'A': 4.0, 'B+': 3.0, 'B': 2.0, 'C': 1.0}
         grades = cls._extract_grades(records)
         if not grades:
             return '-'
-        # Aturan kelulusan: jika mendapat nilai C sebanyak 4 kali atau lebih, otomatis C (Tidak Lulus)
+        # Aturan kelulusan: mendapat grade C sebanyak >= 4 kali otomatis berpredikat C (Tidak Lulus)
         if grades.count('C') >= 4:
             return 'C'
-        weights = [GRADE_WEIGHTS.get(g, 1.0) for g in grades]
-        avg = sum(weights) / len(weights)
+        avg = sum(GRADE_WEIGHTS.get(g, 1.0) for g in grades) / len(grades)
         if avg >= 3.5:
             return 'A'
         if avg >= 2.5:
@@ -74,6 +78,14 @@ class Siswa(db.Model):
         if avg >= 1.5:
             return 'B'
         return 'C'
+
+    @staticmethod
+    def _grade_to_status(grade):
+        if grade in ('A', 'B+', 'B'):
+            return 'Lulus'
+        if grade == 'C':
+            return 'Tidak Lulus'
+        return 'Belum Dinilai'
 
     @property
     def jumlah_c_tahsin(self):
@@ -97,17 +109,11 @@ class Siswa(db.Model):
 
     @property
     def status_lulus_tahsin(self):
-        g = self.grade_tahsin
-        if g in ['A', 'B+', 'B']:
-            return 'Lulus'
-        if g == 'C':
-            return 'Tidak Lulus'
-        return 'Belum Dinilai'
+        return self._grade_to_status(self.grade_tahsin)
 
     @property
     def rata_rata_tahsin(self):
-        g = self.grade_tahsin
-        return {'A': 100, 'B+': 88, 'B': 78, 'C': 60}.get(g, None)
+        return GRADE_SCORES.get(self.grade_tahsin)
 
     @property
     def grade_tahfidz(self):
@@ -119,22 +125,15 @@ class Siswa(db.Model):
 
     @property
     def status_lulus_tahfidz(self):
-        g = self.grade_tahfidz
-        if g in ['A', 'B+', 'B']:
-            return 'Lulus'
-        if g == 'C':
-            return 'Tidak Lulus'
-        return 'Belum Dinilai'
+        return self._grade_to_status(self.grade_tahfidz)
 
     @property
     def rata_rata_tahfidz(self):
-        g = self.grade_tahfidz
-        return {'A': 100, 'B+': 88, 'B': 78, 'C': 60}.get(g, None)
+        return GRADE_SCORES.get(self.grade_tahfidz)
 
     @property
     def grade_rata_rata(self):
-        all_recs = list(self.tahsin) + list(self.tahfidz)
-        return self._calc_grade_from_records(all_recs)
+        return self._calc_grade_from_records(list(self.tahsin) + list(self.tahfidz))
 
     @property
     def predikat_rata_rata_desc(self):
@@ -142,19 +141,14 @@ class Siswa(db.Model):
 
     @property
     def status_kelulusan_rata_rata(self):
-        g = self.grade_rata_rata
-        if g in ['A', 'B+', 'B']:
-            return 'Lulus'
-        if g == 'C':
-            return 'Tidak Lulus'
-        return 'Belum Dinilai'
+        return self._grade_to_status(self.grade_rata_rata)
 
     @property
     def rata_rata_nilai(self):
-        g = self.grade_rata_rata
-        return {'A': 100, 'B+': 88, 'B': 78, 'C': 60}.get(g, None)
+        return GRADE_SCORES.get(self.grade_rata_rata)
 
-    def _format_date(self, d_str):
+    @staticmethod
+    def _format_date(d_str):
         if not d_str:
             return "-"
         s = str(d_str).strip()
@@ -162,126 +156,97 @@ class Siswa(db.Model):
             return f"{s[8:10]}/{s[5:7]}/{s[0:4]}"
         return s
 
+    @staticmethod
+    def _date_sort_key(d_str):
+        """Mengubah tanggal DD/MM/YYYY atau YYYY-MM-DD menjadi tuple (YYYY, MM, DD) untuk pengurutan."""
+        s = str(d_str or '').strip()
+        try:
+            if len(s) >= 10 and s[2] == '/' and s[5] == '/':
+                return (int(s[6:10]), int(s[3:5]), int(s[0:2]))
+            if len(s) >= 10 and s[4] == '-' and s[7] == '-':
+                return (int(s[0:4]), int(s[5:7]), int(s[8:10]))
+        except ValueError:
+            pass
+        return (0, 0, 0)
+
+    def _serialize_record(self, rec, jenis, default_catatan=""):
+        g = self._normalize_grade(rec)
+        materi = rec.halaman_akhir if jenis == "Tahsin" else rec.hafalan_terakhir
+        return {
+            "id": rec.id,
+            "jenis": jenis,
+            "tanggal": self._format_date(rec.tanggal),
+            "materi": materi,
+            "grade": g,
+            "predikat": self.get_predikat_desc(g),
+            "nilai": rec.nilai if rec.nilai is not None else 100,
+            "status_lulus": 'Lulus' if g in ('A', 'B+', 'B') else 'Tidak Lulus',
+            "catatan": rec.catatan or default_catatan,
+            "penilai": rec.penilai or ("Musyrif" if default_catatan else ""),
+            "ceklist_ortu": bool(rec.ceklist_ortu),
+            "catatan_ortu": rec.catatan_ortu or ""
+        }
+
     @property
     def latest_tahsin(self):
-        if self.tahsin:
-            t = self.tahsin[-1]
-            g = (t.grade or ('A' if t.nilai and t.nilai >= 90 else 'B')).upper()
-            is_lulus = g in ['A', 'B+', 'B']
-            return {
-                "jenis": "Tahsin",
-                "tanggal": self._format_date(t.tanggal),
-                "materi": t.halaman_akhir,
-                "grade": g,
-                "predikat": self.get_predikat_desc(g),
-                "nilai": t.nilai if t.nilai is not None else 100,
-                "status_lulus": 'Lulus' if is_lulus else 'Tidak Lulus',
-                "catatan": t.catatan or "",
-                "penilai": t.penilai or "",
-                "ceklist_ortu": bool(t.ceklist_ortu),
-                "catatan_ortu": t.catatan_ortu or "",
-                "id": t.id
-            }
-        return None
+        return self._serialize_record(self.tahsin[-1], "Tahsin") if self.tahsin else None
 
     @property
     def latest_tahfidz(self):
-        if self.tahfidz:
-            f = self.tahfidz[-1]
-            g = (f.grade or ('A' if f.nilai and f.nilai >= 90 else 'B')).upper()
-            is_lulus = g in ['A', 'B+', 'B']
-            return {
-                "jenis": "Tahfidz",
-                "tanggal": self._format_date(f.tanggal),
-                "materi": f.hafalan_terakhir,
-                "grade": g,
-                "predikat": self.get_predikat_desc(g),
-                "nilai": f.nilai if f.nilai is not None else 100,
-                "status_lulus": 'Lulus' if is_lulus else 'Tidak Lulus',
-                "catatan": f.catatan or "",
-                "penilai": f.penilai or "",
-                "ceklist_ortu": bool(f.ceklist_ortu),
-                "catatan_ortu": f.catatan_ortu or "",
-                "id": f.id
-            }
-        return None
+        return self._serialize_record(self.tahfidz[-1], "Tahfidz") if self.tahfidz else None
 
     @property
     def latest_setoran(self):
-        latest = self.latest_tahsin
+        t_latest = self.latest_tahsin
         f_latest = self.latest_tahfidz
-        if f_latest and (not latest or f_latest['id'] >= latest['id']):
+        if not t_latest:
             return f_latest
-        return latest
+        if not f_latest:
+            return t_latest
+        f_key = (self._date_sort_key(f_latest['tanggal']), f_latest['id'])
+        t_key = (self._date_sort_key(t_latest['tanggal']), t_latest['id'])
+        return f_latest if f_key >= t_key else t_latest
 
     @property
     def riwayat_capaian_tahsin(self):
-        items = []
-        for t in self.tahsin:
-            g = (t.grade or ('A' if t.nilai and t.nilai >= 90 else 'B')).upper()
-            is_lulus = g in ['A', 'B+', 'B']
-            items.append({
-                "id": t.id,
-                "tanggal": self._format_date(t.tanggal),
-                "materi": t.halaman_akhir,
-                "grade": g,
-                "predikat": self.get_predikat_desc(g),
-                "nilai": t.nilai if t.nilai is not None else 100,
-                "status_lulus": 'Lulus' if is_lulus else 'Tidak Lulus',
-                "catatan": t.catatan or "Fasih, makharijul huruf & hukum tajwid sangat baik.",
-                "penilai": t.penilai or "Musyrif",
-                "ceklist_ortu": bool(t.ceklist_ortu),
-                "catatan_ortu": t.catatan_ortu or ""
-            })
-        return items
+        return [
+            self._serialize_record(t, "Tahsin", "Fasih, makharijul huruf & hukum tajwid sangat baik.")
+            for t in self.tahsin
+        ]
 
     @property
     def riwayat_capaian_tahfidz(self):
-        items = []
-        for f in self.tahfidz:
-            g = (f.grade or ('A' if f.nilai and f.nilai >= 90 else 'B')).upper()
-            is_lulus = g in ['A', 'B+', 'B']
-            items.append({
-                "id": f.id,
-                "tanggal": self._format_date(f.tanggal),
-                "materi": f.hafalan_terakhir,
-                "grade": g,
-                "predikat": self.get_predikat_desc(g),
-                "nilai": f.nilai if f.nilai is not None else 100,
-                "status_lulus": 'Lulus' if is_lulus else 'Tidak Lulus',
-                "catatan": f.catatan or "Hafalan lancar, mutqin, dan tartil.",
-                "penilai": f.penilai or "Musyrif",
-                "ceklist_ortu": bool(f.ceklist_ortu),
-                "catatan_ortu": f.catatan_ortu or ""
-            })
-        return items
+        return [
+            self._serialize_record(f, "Tahfidz", "Hafalan lancar, mutqin, dan tartil.")
+            for f in self.tahfidz
+        ]
 
     @property
     def riwayat_grade(self):
         items = []
         for t in self.tahsin:
-            g = (t.grade or 'A').upper()
+            g = self._normalize_grade(t)
             items.append({
                 "jenis": "Tahsin",
                 "tanggal": self._format_date(t.tanggal),
                 "materi": t.halaman_akhir,
                 "grade": g,
                 "predikat": self.get_predikat_desc(g),
-                "status_lulus": 'Lulus' if g in ['A', 'B+', 'B'] else 'Tidak Lulus',
+                "status_lulus": 'Lulus' if g in ('A', 'B+', 'B') else 'Tidak Lulus',
                 "id": t.id
             })
         for f in self.tahfidz:
-            g = (f.grade or 'A').upper()
+            g = self._normalize_grade(f)
             items.append({
                 "jenis": "Tahfidz",
                 "tanggal": self._format_date(f.tanggal),
                 "materi": f.hafalan_terakhir,
                 "grade": g,
                 "predikat": self.get_predikat_desc(g),
-                "status_lulus": 'Lulus' if g in ['A', 'B+', 'B'] else 'Tidak Lulus',
+                "status_lulus": 'Lulus' if g in ('A', 'B+', 'B') else 'Tidak Lulus',
                 "id": f.id
             })
-        items.sort(key=lambda x: x['id'], reverse=True)
+        items.sort(key=lambda x: (self._date_sort_key(x['tanggal']), x['id']), reverse=True)
         return items
 
     @property
@@ -319,21 +284,12 @@ class Siswa(db.Model):
         }
 
     def __getitem__(self, key):
-        if key == 'catatan': return [c.to_dict() for c in self.catatan]
-        if key == 'tahsin': return [t.to_dict() for t in self.tahsin]
-        if key == 'tahfidz': return [f.to_dict() for f in self.tahfidz]
-        if key == 'rata_rata_nilai': return self.rata_rata_nilai
-        if key == 'rata_rata_tahsin': return self.rata_rata_tahsin
-        if key == 'rata_rata_tahfidz': return self.rata_rata_tahfidz
-        if key == 'latest_tahsin': return self.latest_tahsin
-        if key == 'latest_tahfidz': return self.latest_tahfidz
-        if key == 'latest_setoran': return self.latest_setoran
-        if key == 'riwayat_capaian_tahsin': return self.riwayat_capaian_tahsin
-        if key == 'riwayat_capaian_tahfidz': return self.riwayat_capaian_tahfidz
-        if key == 'riwayat_grade': return self.riwayat_grade
-        if key == 'has_catatan_ortu': return self.has_catatan_ortu
-        if key == 'has_paraf_ortu': return self.has_paraf_ortu
-        if key == 'total_catatan_ortu': return self.total_catatan_ortu
-        if key == 'jumlah_c': return self.jumlah_c
-        if key == 'status': return self.status_clean
+        special_map = {
+            'catatan': lambda: [c.to_dict() for c in self.catatan],
+            'tahsin': lambda: [t.to_dict() for t in self.tahsin],
+            'tahfidz': lambda: [f.to_dict() for f in self.tahfidz],
+            'status': lambda: self.status_clean,
+        }
+        if key in special_map:
+            return special_map[key]()
         return getattr(self, key)
